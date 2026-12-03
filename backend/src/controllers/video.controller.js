@@ -19,100 +19,116 @@ const safeSortBy = (sortBy) => {
         : "createdAt";
 };
 
+
 const getAllVideos = asyncHandler(async (req, res) => {
-    const { page = 1, limit = 10, query, sortBy = "createdAt", sortType = "desc", userId } = req.query
+  const {
+    page = 1,
+    limit = 12,
+    query,
+    sortBy = "createdAt",
+    sortType = "desc",
+    userId
+  } = req.query;
 
-    const matchStage = {
-        isPublished: true
-    }
+  const allowedSortFields = [
+    "createdAt",
+    "views",
+    "duration",
+    "title"
+  ];
 
-    if (query) {
-        matchStage.$or = [
-            {
-                title: {
-                    $regex: query,
-                    $options: "i"
-                }
-            },
-            {
-                description: {
-                    $regex: query,
-                    $options: "i"
-                }
-            }
-        ]
-    }
+  const safeSortBy = allowedSortFields.includes(sortBy)
+    ? sortBy
+    : "createdAt";
 
-    if (userId && isValidObjectId(userId)) {
-        matchStage.owner = new mongoose.Types.ObjectId(userId)
-    }
+  const sortOrder = sortType === "asc" ? 1 : -1;
 
-    const sortOrder = sortType === "asc" ? 1 : -1
-    const pipeline = [
-        {
-            $match: matchStage
-        },
+  const currentPage = Math.max(1, Number(page) || 1);
+  const pageLimit = Math.min(50, Math.max(1, Number(limit) || 12));
 
-        {
-            $lookup: {
-                from: "users",
-                localField: "owner",
-                foreignField: "_id",
-                as: "owner"
-            }
-        },
+  const matchStage = {
+    isPublished: true
+  };
 
-        {
-            $unwind: "$owner"
-        },
-
-        {
-            $project: {
-                title: 1,
-                description: 1,
-                videoFile: 1,
-                thumbnail: 1,
-                duration: 1,
-                views: 1,
-                createdAt: 1,
-
-                owner: {
-                    _id: "$owner._id",
-                    username: "$owner.username",
-                    fullName: "$owner.fullName",
-                    avatar: "$owner.avatar"
-                }
-            }
-        },
-
-        {
-            $sort: {
-                [safeSortBy]: sortOrder
-            }
+  if (query?.trim()) {
+    matchStage.$or = [
+      {
+        title: {
+          $regex: query.trim(),
+          $options: "i"
         }
-    ]
+      },
+      {
+        description: {
+          $regex: query.trim(),
+          $options: "i"
+        }
+      }
+    ];
+  }
 
-    const options = {
-        page: Number(page),
-        limit: Number(limit)
+  if (userId && isValidObjectId(userId)) {
+    matchStage.owner = new mongoose.Types.ObjectId(userId);
+  }
+
+  const pipeline = [
+    {
+      $match: matchStage
+    },
+    {
+      $lookup: {
+        from: "users",
+        localField: "owner",
+        foreignField: "_id",
+        as: "owner"
+      }
+    },
+    {
+      $unwind: "$owner"
+    },
+    {
+      $project: {
+        title: 1,
+        description: 1,
+        videoFile: 1,
+        thumbnail: 1,
+        duration: 1,
+        views: 1,
+        createdAt: 1,
+        owner: {
+          _id: "$owner._id",
+          username: "$owner.username",
+          fullName: "$owner.fullName",
+          avatar: "$owner.avatar"
+        }
+      }
+    },
+    {
+      $sort: {
+        [safeSortBy]: sortOrder
+      }
     }
+  ];
 
-    const videos = await Video.aggregatePaginate(
-        Video.aggregate(pipeline),
-        options
+  const options = {
+    page: currentPage,
+    limit: pageLimit
+  };
+
+  const videos = await Video.aggregatePaginate(
+    Video.aggregate(pipeline),
+    options
+  );
+
+  return res.status(200).json(
+    new apiRes(
+      200,
+      videos,
+      "Videos fetched successfully"
     )
+  );
+});
 
-    return res
-        .status(200)
-        .json(
-            new apiRes(
-                200,
-                videos,
-                "Videos fetched successfully"
-            )
-        )
-
-})
 
 const publishAVideo = asyncHandler(async (req, res) => {
 
