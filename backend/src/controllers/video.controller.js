@@ -19,7 +19,6 @@ const safeSortBy = (sortBy) => {
         : "createdAt";
 };
 
-
 const getAllVideos = asyncHandler(async (req, res) => {
   const {
     page = 1,
@@ -129,7 +128,6 @@ const getAllVideos = asyncHandler(async (req, res) => {
   );
 });
 
-
 const publishAVideo = asyncHandler(async (req, res) => {
 
     const { title, description } = req.body
@@ -214,7 +212,6 @@ const getVideoById = asyncHandler(async (req, res) => {
             new apiRes(200, video[0], "Video fetched succesfully :)")
         )
 })
-
 
 const updateVideo = asyncHandler(async (req, res) => {
 
@@ -302,7 +299,6 @@ const updateVideo = asyncHandler(async (req, res) => {
     );
 
 });
-
 
 const deleteVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
