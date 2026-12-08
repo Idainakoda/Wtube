@@ -33,7 +33,7 @@ function FeaturedBanner({ video }) {
         <div className="mt-5 flex flex-wrap gap-3">
 
           <Link
-            to={`/watch/${video.id}`}
+            to={`/watch/${video._id}`}
             className="flex items-center gap-2 rounded-lg bg-teal-400 px-5 py-3 text-sm font-semibold text-[#11111B] hover:bg-teal-300 transition"
           >
             <Play size={18} fill="currentColor" />
