@@ -1,13 +1,16 @@
-
 import { useEffect, useState } from "react";
 import FeaturedBanner from "../components/FeaturedBanner";
 import VideoCard from "../components/VideoCard";
 import { getAllVideos } from "../api/videoApi";
+import demoVideo from "../temp/tempVideo";
+
+const USE_DEMO_DATA = import.meta.env.VITE_USE_DEMO_DATA === "true";
 
 function Home() {
     const [videos, setVideos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [apiUnavailable, setApiUnavailable] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -16,6 +19,7 @@ function Home() {
             try {
                 setLoading(true);
                 setError("");
+                setApiUnavailable(false);
 
                 const result = await getAllVideos({
                     signal: controller.signal
@@ -24,6 +28,7 @@ function Home() {
                 setVideos(result.docs || []);
             } catch (err) {
                 if (err.name !== "AbortError") {
+                    setApiUnavailable(true);
                     setError(err.message || "Failed to load videos");
                 }
             } finally {
@@ -46,22 +51,30 @@ function Home() {
         );
     }
 
-    if (error) {
-        return (
-            <div className="flex min-h-[50vh] flex-col items-center justify-center">
-                <p className="text-white">Couldn't load videos</p>
-                <p className="mt-2 text-sm text-gray-400">{error}</p>
-                <button
-                    onClick={() => window.location.reload()}
-                    className="mt-4 rounded-lg bg-teal-400 px-5 py-2 text-black"
-                >
-                    Try Again
-                </button>
-            </div>
-        );
-    }
+    const shouldUseDemo = USE_DEMO_DATA;
 
-    if (videos.length === 0) {
+    const allVideos = shouldUseDemo
+        ? [...videos, demoVideo]
+        : videos;
+
+    const featuredVideo = allVideos[0];
+
+    if (allVideos.length === 0) {
+        if (error) {
+            return (
+                <div className="flex min-h-[50vh] flex-col items-center justify-center">
+                    <p className="text-white">Couldn't load videos</p>
+                    <p className="mt-2 text-sm text-gray-400">{error}</p>
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="mt-4 rounded-lg bg-teal-400 px-5 py-2 text-black"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            );
+        }
+
         return (
             <div className="flex min-h-[50vh] flex-col items-center justify-center">
                 <h2 className="text-xl font-bold text-white">
@@ -74,8 +87,6 @@ function Home() {
         );
     }
 
-    const featuredVideo = videos[0];
-
     return (
         <div className="space-y-10">
             <FeaturedBanner video={featuredVideo} />
@@ -86,7 +97,7 @@ function Home() {
                 </h2>
 
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-                    {videos.map((video) => (
+                    {allVideos.map((video) => (
                         <VideoCard key={video._id} video={video} />
                     ))}
                 </div>
