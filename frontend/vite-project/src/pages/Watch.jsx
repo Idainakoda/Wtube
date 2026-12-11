@@ -1,16 +1,60 @@
 import {
-  ThumbsUp,
-  Share2,
-  ListPlus,
-  MoreHorizontal,
-  Bell,
-  MessageCircle,
-  Play,
-  Clock,
+  ThumbsUp,Share2,
+  ListPlus,MoreHorizontal,
+  Bell,MessageCircle,
+  Play,Clock,
   ChevronDown,
 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { getVideoById } from "../api/videoApi";
+import demoVideo from "../temp/tempVideo";
 
 const Watch = () => {
+  const { videoId } = useParams();
+
+  const [video, setVideo] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchVideo = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const USE_DEMO_DATA =
+          import.meta.env.VITE_USE_DEMO_DATA === "true";
+
+        if (USE_DEMO_DATA && videoId === demoVideo._id) {
+          setVideo(demoVideo);
+          return;
+        }
+
+        const result = await getVideoById(videoId, {
+          signal: controller.signal,
+        });
+
+        setVideo(result);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        setError(err.message || "Failed to fetch video");
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchVideo();
+
+    return () => {
+      controller.abort();
+    };
+  }, [videoId]);
   const recommendedVideos = [
     {
       id: 1,
@@ -66,37 +110,32 @@ const Watch = () => {
         <main className="min-w-0">
 
           {/* Video player */}
-          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-black">
-            <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-950 to-black" />
+          <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
 
-            <button
-              type="button"
-              className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white/15 transition hover:bg-white/25"
-              aria-label="Play video"
-            >
-              <Play size={32} fill="white" />
-            </button>
-
-            {/* Player controls - UI only */}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-4 pb-3 pt-12">
-              <div className="mb-3 h-1 cursor-pointer rounded-full bg-white/30">
-                <div className="h-full w-[35%] rounded-full bg-cyan-500" />
+            {loading && (
+              <div className="flex h-full items-center justify-center text-white">
+                Loading video...
               </div>
+            )}
 
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-4">
-                  <Play size={18} />
-                  <span className="text-xs text-slate-300">
-                    00:00 / 18:42
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-4 text-slate-300">
-                  <span className="text-xs">CC</span>
-                  <MoreHorizontal size={20} />
-                </div>
+            {!loading && error && (
+              <div className="flex h-full items-center justify-center text-red-400">
+                {error}
               </div>
-            </div>
+            )}
+
+            {!loading && !error && video && (
+              <video
+                key={video._id}
+                src={video.videoFile}
+                poster={video.thumbnail}
+                controls
+                className="h-full w-full"
+              >
+                Your browser does not support the video element.
+              </video>
+            )}
+
           </div>
 
           {/* Video information */}

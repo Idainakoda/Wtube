@@ -18,3 +18,18 @@ export const getAllVideos = async ({ signal } = {}) => {
 
     return result.data;
 };
+
+export const getVideoById = async (videoId, { signal } = {}) => {
+    const response = await fetch(
+        `${API_URL}/videos/${videoId}`,
+        { signal }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.message || "Failed to fetch video");
+    }
+
+    return result.data;
+};
