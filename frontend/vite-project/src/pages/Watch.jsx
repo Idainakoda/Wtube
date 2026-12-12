@@ -1,11 +1,11 @@
 import {
-  ThumbsUp,Share2,
-  ListPlus,MoreHorizontal,
-  Bell,MessageCircle,
-  Play,Clock,
+  ThumbsUp, Share2,
+  ListPlus, MoreHorizontal,
+  Bell, MessageCircle,
+  Play, Clock,
   ChevronDown,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { getVideoById } from "../api/videoApi";
 import demoVideo from "../temp/tempVideo";
@@ -16,6 +16,12 @@ const Watch = () => {
   const [video, setVideo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [videoLoading, setVideoLoading] = useState(true);
+  const [videoError, setVideoError] = useState("");
+  const [buffering, setBuffering] = useState(false);
+  const [bufferingTimeout, setBufferingTimeout] = useState(false);
+
+  const bufferingTimer = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,6 +109,12 @@ const Watch = () => {
     },
   ];
 
+  useEffect(() => {
+    return () => {
+      clearTimeout(bufferingTimer.current);
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -131,9 +143,69 @@ const Watch = () => {
                 poster={video.thumbnail}
                 controls
                 className="h-full w-full"
+                onLoadStart={() => {
+                  setVideoLoading(true);
+                  setVideoError("");
+                }}
+
+                onCanPlay={() => {
+                  setVideoLoading(false);
+                }}
+
+                onError={() => {
+                  setVideoLoading(false);
+                  setBuffering(false);
+                  setVideoError("Unable to load the video.Please try again");
+                  setBufferingTimeout(false);
+                  clearTimeout(bufferingTimer.current);
+                  bufferingTimer.current = null;
+                }}
+
+                onWaiting={() => {
+                  setBuffering(true);
+                  if (bufferingTimer.current) return;
+
+                  bufferingTimer.current = setTimeout(() => {
+                    setBufferingTimeout(true);
+                    bufferingTimer.current = null;
+                  }, 10000);
+                }}
+
+                onPlaying={() => {
+                  setBuffering(false);
+                  setBufferingTimeout(false);
+
+                  clearTimeout(bufferingTimer.current);
+                  bufferingTimer.current = null;
+                }}
               >
                 Your browser does not support the video element.
               </video>
+            )}
+            {videoError && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/90 p-4 text-center text-red-400">
+                <p>{videoError}</p>
+              </div>
+            )}
+
+            {bufferingTimeout && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 p-4 text-center">
+                <div>
+                  <p className="font-semibold text-amber-400">
+                    Video is taking too long to load
+                  </p>
+
+                  <p className="mt-2 text-sm text-slate-300">
+                    Please check your internet connection or try again.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {buffering && !bufferingTimeout && !videoError && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40">
+                <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/30 border-t-cyan-400" />
+              </div>
             )}
 
           </div>
