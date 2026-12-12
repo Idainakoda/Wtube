@@ -33,3 +33,37 @@ export const getVideoById = async (videoId, { signal } = {}) => {
 
     return result.data;
 };
+
+export const getUserChannelSubscribers = async(channelId, {signal}={})=> {
+    const response = await fetch(
+        `${API_URL}/subscriptions/c/${channelId}`,
+        {signal,credentials: "include"}
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.message || "Failed to fetch subscriber count");
+    }
+
+    return result.data;
+}
+
+export const toggleSubscription = async (channelId, { signal } = {}) => {
+    const response = await fetch(
+        `${API_URL}/subscriptions/c/${channelId}`,
+        {
+            method: "POST",
+            signal,
+            credentials: "include",
+        }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.message || "Failed to update subscription");
+    }
+
+    return result.data;
+};

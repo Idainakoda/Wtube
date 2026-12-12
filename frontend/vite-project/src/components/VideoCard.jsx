@@ -72,18 +72,23 @@ function VideoCard({ video }) {
             </div>
 
             <div className="mt-3 flex gap-3">
-                {avatar ? (
+                 
                     <img
-                        src={avatar}
+                        src={avatar || import.meta.env.VITE_DEFAULT_AVATAR}
                         alt={channelName}
                         loading="lazy"
                         className="h-9 w-9 shrink-0 rounded-full object-cover"
+                        onError={(event) => {
+                            const fallback = import.meta.env.VITE_DEFAULT_AVATAR;
+
+                            if (
+                                event.currentTarget.dataset.fallbackApplied !== "true"
+                            ) {
+                                event.currentTarget.dataset.fallbackApplied = "true";
+                                event.currentTarget.src = fallback;
+                            }
+                        }}
                     />
-                ) : (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-500/20 text-sm font-semibold text-teal-400">
-                        {channelName.charAt(0).toUpperCase()}
-                    </div>
-                )}
 
                 <div className="min-w-0">
                     <h3 className="line-clamp-2 text-sm font-semibold text-white transition group-hover:text-teal-400">

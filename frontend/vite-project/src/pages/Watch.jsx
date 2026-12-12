@@ -7,12 +7,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
-import { getVideoById } from "../api/videoApi";
+import { getVideoById, getUserChannelSubscribers, toggleSubscription } from "../api/videoApi";
 import demoVideo from "../temp/tempVideo";
 
 const Watch = () => {
   const { videoId } = useParams();
-
   const [video, setVideo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -20,7 +19,11 @@ const Watch = () => {
   const [videoError, setVideoError] = useState("");
   const [buffering, setBuffering] = useState(false);
   const [bufferingTimeout, setBufferingTimeout] = useState(false);
-
+  const [subscribersCount, setSubscribersCount] = useState(0);
+  const [subscribersLoading, setSubscribersLoading] = useState(false);
+  const [subscribersError, setSubscribersError] = useState("");
+  const [isSubscribed, setIsSubscribed] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
   const bufferingTimer = useRef(null);
 
   useEffect(() => {
@@ -60,7 +63,72 @@ const Watch = () => {
     return () => {
       controller.abort();
     };
-  }, [videoId]);
+  },
+    [videoId]);
+
+  useEffect(() => {
+    if (!video?.owner?._id) return;
+
+    const controller = new AbortController();
+
+    const fetchSubscribers = async () => {
+      try {
+        setSubscribersLoading(true);
+        setSubscribersError("");
+
+        const result = await getUserChannelSubscribers(
+          video.owner._id,
+          { signal: controller.signal }
+        );
+
+        setSubscribersCount(result.subscribersCount);
+
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        setSubscribersError(
+          err.message || "Failed to fetch subscriber count"
+        );
+
+      } finally {
+        if (!controller.signal.aborted) {
+          setSubscribersLoading(false);
+        }
+      }
+    };
+
+    fetchSubscribers();
+
+    return () => {
+      controller.abort();
+    };
+  }, [video?.owner?._id]);
+
+  const handleSubscription = async () => {
+    console.log("Subscribe button clicked!");
+
+
+    if (!video?.owner?._id || subscriptionLoading) return;
+
+    try {
+      setSubscriptionLoading(true);
+
+      const result = await toggleSubscription(video.owner._id);
+
+      setIsSubscribed(result.subscribed);
+
+      setSubscribersCount((previousCount) =>
+        Math.max(0, previousCount + (result.subscribed ? 1 : -1))
+      );
+
+    } catch (err) {
+      console.error("Subscription error:", err.message);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+
   const recommendedVideos = [
     {
       id: 1,
@@ -220,23 +288,41 @@ const Watch = () => {
 
               {/* Creator information */}
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 font-bold">
-                  D
-                </div>
+                <img src={video?.owner?.avatar || import.meta.env.VITE_DEFAULT_AVATAR} alt="CA" className="h-11 w-11 rounded-full object-cover"
+                  onError={(event) => {
+                    const fallback = import.meta.env.VITE_DEFAULT_AVATAR;
 
+                    if (event.currentTarget.src !== fallback) {
+                      event.currentTarget.src = fallback;
+                    }
+                  }}
+                />
+
+                {/* Full name and subscribers*/}
                 <div>
-                  <h3 className="font-semibold">Developer Academy</h3>
+                  <h3 className="font-semibold">{video?.owner?.fullName}</h3>
                   <p className="text-xs text-slate-400">
-                    245K subscribers
+                    {subscribersLoading
+                      ? "Loading subscribers..."
+                      : subscribersError
+                        ? "Subscribers unavailable"
+                        : `${subscribersCount.toLocaleString()} subscribers`}
                   </p>
                 </div>
 
+                {/* subscribe button */}
                 <button
                   type="button"
-                  className="ml-2 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-slate-200"
+                  onClick={handleSubscription}
+                  disabled={subscriptionLoading}
+                  className="ml-2 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-slate-200 disabled:opacity-50"
                 >
                   <Bell size={15} />
-                  Subscribe
+                  {subscriptionLoading
+                    ? "Please wait..."
+                    : isSubscribed
+                      ? "Subscribed"
+                      : "Subscribe"}
                 </button>
               </div>
 

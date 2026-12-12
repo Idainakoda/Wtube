@@ -7,14 +7,13 @@ import {
 import { verifyJWT } from "../middlewares/auth.middleware.js"
 
 const router = Router();
-router.use(verifyJWT);
 router
     .route("/c/:channelId")
     .get(getUserChannelSubscribers)
-    .post(toggleSubscription);
+    .post(verifyJWT,toggleSubscription);
 
 router
     .route("/u/:subscriberId")
-    .get(getSubscribedChannels);
+    .get(verifyJWT,getSubscribedChannels);
 
 export default router
