@@ -5,7 +5,6 @@ import mongoose from "mongoose";
 import { Video } from "../models/video.model.js";
 import { Like } from "../models/like.model.js";
 import { Comment } from "../models/comment.model.js";
-import { Tweet } from "../models/tweets.model.js";
 
 
 const toggleVideoLike = asyncHandler(async (req, res) => {
@@ -89,52 +88,6 @@ const toggleCommentLike = asyncHandler(async (req, res) => {
     );
 });
 
-
-const toggleTweetLike = asyncHandler(async (req, res) => {
-    const { tweetId } = req.params;
-
-    if (!mongoose.isValidObjectId(tweetId)) {
-        throw new apiErrors(400, "Invalid tweet ID");
-    }
-
-    const tweet = await Tweet.findById(tweetId);
-
-    if (!tweet) {
-        throw new apiErrors(404, "Tweet not found");
-    }
-
-    const existingLike = await Like.findOne({
-        tweet: tweetId,
-        likedBy: req.user._id
-    });
-
-    if (existingLike) {
-        await Like.findByIdAndDelete(existingLike._id);
-
-        return res.status(200).json(
-            new apiRes(
-                200,
-                { liked: false },
-                "Tweet unliked successfully"
-            )
-        );
-    }
-
-    await Like.create({
-        tweet: tweetId,
-        likedBy: req.user._id
-    });
-
-    return res.status(200).json(
-        new apiRes(
-            200,
-            { liked: true },
-            "Tweet liked successfully"
-        )
-    );
-});
-
-
 const getLikedVideos = asyncHandler(async (req, res) => {
 
 
@@ -170,11 +123,11 @@ const getLikedVideos = asyncHandler(async (req, res) => {
         },
         {
             $project: {
-                id: 0,
+                _id: 0,
                 video: {
                     _id: "$video._id",
                     videoFile: "$video.videoFile",
-                    thubnail: "$video.thumbnail",
+                    thumbnail: "$video.thumbnail",
                     title: "$video.title",
                     description: "$video.description",
                     views: "$video.views",
@@ -202,6 +155,5 @@ const getLikedVideos = asyncHandler(async (req, res) => {
 export {
     toggleVideoLike,
     toggleCommentLike,
-    toggleTweetLike,
     getLikedVideos
 }

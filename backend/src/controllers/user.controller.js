@@ -6,6 +6,11 @@ import { apiRes } from "../utils/apiResponse.js";
 import { v2 as cloudinary } from "cloudinary";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+};
 
 
 // ======================================================
@@ -55,109 +60,79 @@ const generateAccessAndRefreshTokens = async (userId) => {
 // ======================================================
 
 const userRegister = asyncHandler(async (req, res) => {
+    const { fullName, email, username, password } = req.body;
 
-    const {
-        fullName,
-        email,
-        username,
-        password
-    } = req.body;
-
-
-    // Check required fields
+    // Validate required fields
     if (
-        [fullName, email, username, password]
-            .some((field) => field?.trim() === "")
+        !fullName?.trim() ||
+        !email?.trim() ||
+        !username?.trim() ||
+        !password?.trim()
     ) {
         throw new apiErrors(400, "All fields are required");
     }
 
-
-    // Check existing user
+    // Check whether user already exists
     const existedUser = await User.findOne({
         $or: [
-            { username },
-            { email }
+            { username: username.toLowerCase().trim() },
+            { email: email.toLowerCase().trim() }
         ]
     });
 
     if (existedUser) {
-        throw new apiErrors(
-            409,
-            "Username or email already exist"
-        );
+        throw new apiErrors(409, "Username or email already exists");
     }
 
+    // Get uploaded files
+    const localAvatarFile = req.files?.avatar?.[0]?.path;
+    const localCoverImageFile = req.files?.coverImage?.[0]?.path;
 
-    // Get avatar path
-    const localavatarFile = req.files?.avatar?.[0]?.path;
+    // Upload avatar only if provided
+    let avatarUrl = process.env.DEFAULT_AVATAR_URL;
 
+    if (localAvatarFile) {
+        const avatarUpload = await uploadOncloudinary(localAvatarFile);
 
-    // Get cover image path
-    const localcoverimageFile =
-        req.files?.coverImage?.[0]?.path;
+        if (!avatarUpload?.url) {
+            throw new apiErrors(400, "Error while uploading avatar");
+        }
 
-
-    // Avatar is required
-    if (!localavatarFile) {
-        throw new apiErrors(400, "Avatar is required");
+        avatarUrl = avatarUpload.url;
     }
 
-
-    // Upload avatar
-    const avatar = await uploadOncloudinary(localavatarFile);
-
-    if (!avatar) {
-        throw new apiErrors(
-            400,
-            "Error while uploading avatar"
-        );
+    // A default avatar must be configured
+    if (!avatarUrl) {
+        throw new apiErrors(500, "Default avatar is not configured");
     }
 
+    // Upload cover image only if provided
+    let coverImageUrl = "";
 
-    // Upload cover only if provided
-    let coverImage = null;
-
-    if (localcoverimageFile) {
-        coverImage = await uploadOncloudinary(
-            localcoverimageFile
-        );
+    if (localCoverImageFile) {
+        const coverUpload = await uploadOncloudinary(localCoverImageFile);
+        coverImageUrl = coverUpload?.url || "";
     }
 
-
-    // Create user
     const user = await User.create({
-        fullName,
-        email,
-        avatar: avatar.url,
-        coverImage: coverImage?.url || "",
+        fullName: fullName.trim(),
+        email: email.toLowerCase().trim(),
+        username: username.toLowerCase().trim(),
         password,
-        username: username.toLowerCase()
+        avatar: avatarUrl,
+        coverImage: coverImageUrl
     });
 
-
-    // Get created user without sensitive fields
     const createdUser = await User.findById(user._id)
         .select("-password -refreshTokens");
 
-
     if (!createdUser) {
-        throw new apiErrors(
-            500,
-            "Something went wrong while creating the user"
-        );
+        throw new apiErrors(500, "Something went wrong while creating the user");
     }
 
-
-    return res
-        .status(201)
-        .json(
-            new apiRes(
-                201,
-                createdUser,
-                "User registered successfully"
-            )
-        );
+    return res.status(201).json(
+        new apiRes(201, createdUser, "User registered successfully")
+    );
 });
 
 
@@ -184,10 +159,13 @@ const loginUser = asyncHandler(async (req, res) => {
 
 
     // Find user
+    const normalizedUsername = username?.trim().toLowerCase();
+    const normalizedEmail = email?.trim().toLowerCase();
+
     const user = await User.findOne({
         $or: [
-            ...(username ? [{ username }] : []),
-            ...(email ? [{ email }] : [])
+            ...(normalizedUsername ? [{ username: normalizedUsername }] : []),
+            ...(normalizedEmail ? [{ email: normalizedEmail }] : [])
         ]
     });
 
@@ -227,18 +205,10 @@ const loginUser = asyncHandler(async (req, res) => {
     const loggedInUser = await User.findById(user._id)
         .select("-password -refreshTokens");
 
-
-    // Cookie options
-    const options = {
-        httpOnly: true,
-        secure: true
-    };
-
-
     return res
         .status(200)
-        .cookie("accessToken", accessToken, options)
-        .cookie("refreshToken", refreshToken, options)
+        .cookie("accessToken", accessToken, cookieOptions)
+        .cookie("refreshToken", refreshToken, cookieOptions)
         .json(
             new apiRes(
                 200,
@@ -264,7 +234,7 @@ const logoutUser = asyncHandler(async (req, res) => {
         req.user._id,
         {
             $set: {
-                refreshTokens: 1
+                refreshTokens: null
             }
         },
         {
@@ -272,18 +242,10 @@ const logoutUser = asyncHandler(async (req, res) => {
         }
     );
 
-
-    // Cookie options
-    const options = {
-        httpOnly: true,
-        secure: true
-    };
-
-
     return res
         .status(200)
-        .clearCookie("accessToken", options)
-        .clearCookie("refreshToken", options)
+        .clearCookie("accessToken", cookieOptions)
+        .clearCookie("refreshToken", cookieOptions)
         .json(
             new apiRes(
                 200,
@@ -356,27 +318,19 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     } = await generateAccessAndRefreshTokens(
         user._id
     );
-
-
-    // 8. Cookie options
-    const options = {
-        httpOnly: true,
-        secure: true
-    };
-
-
-    // 9. Send new tokens
+    
+    // 8. Send new tokens
     return res
         .status(200)
         .cookie(
             "accessToken",
             accessToken,
-            options
+            cookieOptions
         )
         .cookie(
             "refreshToken",
             newRefreshToken,
-            options
+            cookieOptions
         )
         .json(
             new apiRes(
@@ -839,15 +793,15 @@ const getWatchHistory = asyncHandler(async (req, res) => {
                                 {
                                     $project: {
                                         fullName: 1,
-                                        username:1,
-                                        avatar:1
+                                        username: 1,
+                                        avatar: 1
                                     }
                                 }
                             ]
                         }
                     },
                     {
-                        $addFields:{
+                        $addFields: {
                             owner: "$owner"
                         }
                     }
@@ -857,8 +811,8 @@ const getWatchHistory = asyncHandler(async (req, res) => {
     ])
 
     return res.
-    status(200)
-    .json(new apiRes(200,user[0].watchHistory,"Watch history fetched"))
+        status(200)
+        .json(new apiRes(200, user[0].watchHistory, "Watch history fetched"))
 
 });
 // ======================================================

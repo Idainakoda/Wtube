@@ -7,6 +7,9 @@ import { Comment } from "../models/comment.model.js";
 
 const getVideoComments = asyncHandler(async (req, res) => {
     const { videoId } = req.params
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new apiErrors(400, "Invalid video ID");
+    }
 
     const { page = 1, limit = 10 } = req.query
 
@@ -29,8 +32,10 @@ const getVideoComments = asyncHandler(async (req, res) => {
                 content: 1,
                 owner: {
                     username: "$owner.username",
+                    fullName: "$owner.fullName",
                     avatar: "$owner.avatar"
-                }
+                },
+                createdAt: 1,
             }
         }
     ]
@@ -57,6 +62,9 @@ const getVideoComments = asyncHandler(async (req, res) => {
 const addComment = asyncHandler(async (req, res) => {
     const { videoId } = req.params
     const { content } = req.body
+    if (!content || !content.trim()) {
+        throw new apiErrors(400, "Comment cannot be empty");
+    }
 
     const video = await Video.findById(videoId)
 
@@ -84,6 +92,9 @@ const addComment = asyncHandler(async (req, res) => {
 const updateComment = asyncHandler(async (req, res) => {
     const { commentId } = req.params;
     const { content } = req.body;
+    if (!content || !content.trim()) {
+        throw new apiErrors(400, "Comment cannot be empty");
+    }
 
     const comment = await Comment.findById(commentId);
 
@@ -149,7 +160,7 @@ const deleteComment = asyncHandler(async (req, res) => {
         );
 });
 
-export{
+export {
     getVideoComments,
     addComment,
     updateComment,

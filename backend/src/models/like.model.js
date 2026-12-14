@@ -1,23 +1,40 @@
 import mongoose, { Schema } from "mongoose";
 
 const likeSchema = new Schema({
-    comment:{
+    comment: {
         type: Schema.Types.ObjectId,
         ref: "Comment"
     },
-    video:{
+    video: {
         type: Schema.Types.ObjectId,
         ref: "Video"
     },
-    likedBy:{
+    likedBy: {
         type: Schema.Types.ObjectId,
         ref: "User"
-    },
-    tweet:{
-        type: Schema.Types.ObjectId,
-        ref: "Tweet"
     }
-    
-},{timestamps:true})
+
+
+}, { timestamps: true })
+
+likeSchema.index(
+    { likedBy: 1, video: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            video: { $exists: true }
+        }
+    }
+);
+
+likeSchema.index(
+    { likedBy: 1, comment: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            comment: { $exists: true }
+        }
+    }
+);
 
 export const Like = mongoose.model("Like", likeSchema)

@@ -13,7 +13,7 @@ export const verifyJWT = asyncHandler(async(req,res,next)=>{
     
         const decodedToken = jwt.verify(token,process.env.SECRET_ACCESS_TOKEN);
     
-        const user = await User.findById(decodedToken?._id).select("-password -refreshTockens"); 
+        const user = await User.findById(decodedToken?._id).select("-password -refreshTokens"); 
         
         if(!user){
             throw new apiErrors(401, "Invalid Access Token")
