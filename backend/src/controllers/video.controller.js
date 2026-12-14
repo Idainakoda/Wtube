@@ -19,113 +19,175 @@ const safeSortBy = (sortBy) => {
         : "createdAt";
 };
 
-const getAllVideos = asyncHandler(async (req, res) => {
-  const {
-    page = 1,
-    limit = 12,
-    query,
-    sortBy = "createdAt",
-    sortType = "desc",
-    userId
-  } = req.query;
-
-  const allowedSortFields = [
-    "createdAt",
-    "views",
-    "duration",
-    "title"
-  ];
-
-  const safeSortBy = allowedSortFields.includes(sortBy)
-    ? sortBy
-    : "createdAt";
-
-  const sortOrder = sortType === "asc" ? 1 : -1;
-
-  const currentPage = Math.max(1, Number(page) || 1);
-  const pageLimit = Math.min(50, Math.max(1, Number(limit) || 12));
-
-  const matchStage = {
-    isPublished: true
-  };
-
-  if (query?.trim()) {
-    matchStage.$or = [
-      {
-        title: {
-          $regex: query.trim(),
-          $options: "i"
-        }
-      },
-      {
-        description: {
-          $regex: query.trim(),
-          $options: "i"
-        }
-      }
-    ];
-  }
-
-  if (userId && isValidObjectId(userId)) {
-    matchStage.owner = new mongoose.Types.ObjectId(userId);
-  }
-
-  const pipeline = [
-    {
-      $match: matchStage
-    },
-    {
-      $lookup: {
-        from: "users",
-        localField: "owner",
-        foreignField: "_id",
-        as: "owner"
-      }
-    },
-    {
-      $unwind: "$owner"
-    },
-    {
-      $project: {
-        title: 1,
-        description: 1,
-        videoFile: 1,
-        thumbnail: 1,
-        duration: 1,
-        views: 1,
-        createdAt: 1,
-        owner: {
-          _id: "$owner._id",
-          username: "$owner.username",
-          fullName: "$owner.fullName",
-          avatar: "$owner.avatar"
-        }
-      }
-    },
-    {
-      $sort: {
-        [safeSortBy]: sortOrder
-      }
+const getVideoLikeStats = (currentUserId) => ({
+    $lookup: {
+        from: "likes",
+        let: { targetVideoId: "$_id" },
+        pipeline: [
+            {
+                $match: {
+                    $expr: {
+                        $eq: ["$video", "$$targetVideoId"]
+                    }
+                }
+            },
+            {
+                $group: {
+                    _id: null,
+                    likesCount: { $sum: 1 },
+                    isLiked: {
+                        $max: {
+                            $cond: [
+                                currentUserId
+                                    ? { $eq: ["$likedBy", currentUserId] }
+                                    : false,
+                                1,
+                                0
+                            ]
+                        }
+                    }
+                }
+            }
+        ],
+        as: "likeStats"
     }
-  ];
+});
 
-  const options = {
-    page: currentPage,
-    limit: pageLimit
-  };
+const getAllVideos = asyncHandler(async (req, res) => {
+    const {
+        page = 1,
+        limit = 12,
+        query,
+        sortBy = "createdAt",
+        sortType = "desc",
+        userId
+    } = req.query;
 
-  const videos = await Video.aggregatePaginate(
-    Video.aggregate(pipeline),
-    options
-  );
+    const allowedSortFields = [
+        "createdAt",
+        "views",
+        "duration",
+        "title"
+    ];
 
-  return res.status(200).json(
-    new apiRes(
-      200,
-      videos,
-      "Videos fetched successfully"
-    )
-  );
+    const safeSortBy = allowedSortFields.includes(sortBy)
+        ? sortBy
+        : "createdAt";
+
+    const sortOrder = sortType === "asc" ? 1 : -1;
+
+    const currentPage = Math.max(1, Number(page) || 1);
+    const pageLimit = Math.min(50, Math.max(1, Number(limit) || 12));
+
+    const matchStage = {
+        isPublished: true
+    };
+
+    if (query?.trim()) {
+        matchStage.$or = [
+            {
+                title: {
+                    $regex: query.trim(),
+                    $options: "i"
+                }
+            },
+            {
+                description: {
+                    $regex: query.trim(),
+                    $options: "i"
+                }
+            }
+        ];
+    }
+
+    if (userId && isValidObjectId(userId)) {
+        matchStage.owner = new mongoose.Types.ObjectId(userId);
+    }
+
+    const pipeline = [
+        {
+            $match: matchStage
+        },
+        {
+            $lookup: {
+                from: "users",
+                localField: "owner",
+                foreignField: "_id",
+                as: "owner"
+            }
+        },
+        {
+            $unwind: "$owner"
+        },
+        getVideoLikeStats(
+            req.user?._id
+                ? new mongoose.Types.ObjectId(req.user._id)
+                : null
+        ),
+        {
+            $addFields: {
+                likesCount: {
+                    $ifNull: [
+                        { $arrayElemAt: ["$likeStats.likesCount", 0] },
+                        0
+                    ]
+                },
+                isLiked: {
+                    $gt: [
+                        {
+                            $ifNull: [
+                                { $arrayElemAt: ["$likeStats.isLiked", 0] },
+                                0
+                            ]
+                        },
+                        0
+                    ]
+                }
+            }
+        },
+        {
+            $project: {
+                title: 1,
+                description: 1,
+                videoFile: 1,
+                thumbnail: 1,
+                duration: 1,
+                views: 1,
+                createdAt: 1,
+                likesCount: 1,
+                isLiked: 1,
+                owner: {
+                    _id: "$owner._id",
+                    username: "$owner.username",
+                    fullName: "$owner.fullName",
+                    avatar: "$owner.avatar"
+                }
+            }
+        },
+        {
+            $sort: {
+                [safeSortBy]: sortOrder
+            }
+        }
+    ];
+
+    const options = {
+        page: currentPage,
+        limit: pageLimit
+    };
+
+    const videos = await Video.aggregatePaginate(
+        Video.aggregate(pipeline),
+        options
+    );
+
+    return res.status(200).json(
+        new apiRes(
+            200,
+            videos,
+            "Videos fetched successfully"
+        )
+    );
 });
 
 const publishAVideo = asyncHandler(async (req, res) => {
@@ -186,6 +248,32 @@ const getVideoById = asyncHandler(async (req, res) => {
         {
             $unwind: "$owner"
         },
+        getVideoLikeStats(
+            req.user?._id
+                ? new mongoose.Types.ObjectId(req.user._id)
+                : null
+        ),
+        {
+            $addFields: {
+                likesCount: {
+                    $ifNull: [
+                        { $arrayElemAt: ["$likeStats.likesCount", 0] },
+                        0
+                    ]
+                },
+                isLiked: {
+                    $gt: [
+                        {
+                            $ifNull: [
+                                { $arrayElemAt: ["$likeStats.isLiked", 0] },
+                                0
+                            ]
+                        },
+                        0
+                    ]
+                }
+            }
+        },
         {
             $project: {
                 videoFile: 1,
@@ -193,6 +281,8 @@ const getVideoById = asyncHandler(async (req, res) => {
                 description: 1,
                 thumbnail: 1,
                 duration: 1,
+                likesCount: 1,
+                isLiked: 1,
                 owner: {
                     username: "$owner.username",
                     fullName: "$owner.fullName",

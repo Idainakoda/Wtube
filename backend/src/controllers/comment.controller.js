@@ -28,8 +28,72 @@ const getVideoComments = asyncHandler(async (req, res) => {
             }
         },
         {
+            $unwind: "$owner"
+        },
+        {
+            $lookup: {
+                from: "likes",
+                let: { targetCommentId: "$_id" },
+                pipeline: [
+                    {
+                        $match: {
+                            $expr: {
+                                $eq: ["$comment", "$$targetCommentId"]
+                            }
+                        }
+                    },
+                    {
+                        $group: {
+                            _id: null,
+                            likesCount: { $sum: 1 },
+                            isLiked: {
+                                $max: {
+                                    $cond: [
+                                        req.user?._id
+                                            ? {
+                                                $eq: [
+                                                    "$likedBy",
+                                                    new mongoose.Types.ObjectId(req.user._id)
+                                                ]
+                                            }
+                                            : false,
+                                        1,
+                                        0
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                ],
+                as: "likeStats"
+            }
+        },
+        {
+            $addFields: {
+                likesCount: {
+                    $ifNull: [
+                        { $arrayElemAt: ["$likeStats.likesCount", 0] },
+                        0
+                    ]
+                },
+                isLiked: {
+                    $gt: [
+                        {
+                            $ifNull: [
+                                { $arrayElemAt: ["$likeStats.isLiked", 0] },
+                                0
+                            ]
+                        },
+                        0
+                    ]
+                }
+            }
+        },
+        {
             $project: {
                 content: 1,
+                likesCount: 1,
+                isLiked: 1,
                 owner: {
                     username: "$owner.username",
                     fullName: "$owner.fullName",

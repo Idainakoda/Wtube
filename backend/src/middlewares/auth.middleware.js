@@ -25,3 +25,32 @@ export const verifyJWT = asyncHandler(async(req,res,next)=>{
         throw new apiErrors(401, error?.message || "Invalid Access Token")
     }
 })
+
+export const optionalVerifyJWT = async (req, res, next) => {
+    try {
+        const token =
+            req.cookies?.accessToken ||
+            req.header("Authorization")?.replace("Bearer ", "");
+
+        if (!token) {
+            return next();
+        }
+
+        const decodedToken = jwt.verify(
+            token,
+            process.env.SECRET_ACCESS_TOKEN
+        );
+
+        const user = await User.findById(decodedToken?._id)
+            .select("-password -refreshTokens");
+
+        if (user) {
+            req.user = user;
+        }
+
+    } catch (error) {
+        // Invalid or expired token: continue as guest
+    }
+
+    next();
+};

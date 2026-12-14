@@ -9,16 +9,16 @@ import {
   togglepublishStatus
 } from "../controllers/video.controller.js";
 
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { verifyJWT, optionalVerifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 
 const router = Router();
 
 router.route("/")
-  .get(getAllVideos);
+    .get(optionalVerifyJWT, getAllVideos);
 
 router.route("/:videoId")
-  .get(getVideoById);
+    .get(optionalVerifyJWT, getVideoById);
 
 router.use(verifyJWT);
 
