@@ -1,7 +1,7 @@
 
 import {
   createContext,
-  useContext,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -16,7 +16,7 @@ import {
   refreshAccessToken,
 } from "../api/authApi";
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -27,33 +27,54 @@ export const AuthProvider = ({ children }) => {
 
   const pendingAction = useRef(null);
 
-  // Restore an existing session
+  // Execute a queued action safely.
+  const executePendingAction = useCallback(async () => {
+    const action = pendingAction.current;
+
+    if (!action) return;
+
+    // Clear first to prevent accidental duplicate execution.
+    pendingAction.current = null;
+
+    try {
+      await action();
+    } catch (error) {
+      console.error("Pending action failed:", error);
+    }
+  }, []);
+
+  // Restore an existing session.
   useEffect(() => {
     let isMounted = true;
 
     const restoreSession = async () => {
       try {
-        try {
-          const currentUser = await getCurrentUser();
+        let currentUser;
 
-          if (isMounted) setUser(currentUser);
+        try {
+          currentUser = await getCurrentUser();
         } catch (error) {
           if (error.status !== 401) {
             throw error;
           }
 
           await refreshAccessToken();
+          currentUser = await getCurrentUser();
+        }
 
-          const currentUser = await getCurrentUser();
-
-          if (isMounted) setUser(currentUser);
+        if (isMounted) {
+          setUser(currentUser);
         }
       } catch (error) {
         console.error("Session restoration failed:", error.message);
 
-        if (isMounted) setUser(null);
+        if (isMounted) {
+          setUser(null);
+        }
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     };
 
@@ -64,99 +85,106 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  // Login
-  const login = async (credentials) => {
+  // Handle an action requested while session restoration was running.
+  useEffect(() => {
+    if (isLoading || !pendingAction.current) return;
+
+    if (user) {
+      executePendingAction();
+    } else {
+      setAuthMode("login");
+      setIsAuthPromptOpen(true);
+    }
+  }, [isLoading, user, executePendingAction]);
+
+  // Login.
+  const login = useCallback(async (credentials) => {
     const data = await loginApi(credentials);
 
     setUser(data.user);
-
     setIsAuthPromptOpen(false);
 
-    const action = pendingAction.current;
-    pendingAction.current = null;
-
-    if (action) {
-      try {
-        await action();
-      } catch (error) {
-        console.error("Pending action failed:", error);
-      }
-    }
+    await executePendingAction();
 
     return data;
-  };
+  }, [executePendingAction]);
 
-  // Register
-  const register = async (formData) => {
+  // Register.
+  const register = useCallback(async (formData) => {
     return await registerApi(formData);
-  };
+  }, []);
 
-  // Logout
-  const logout = async () => {
-    try {
-      await logoutApi();
-    } finally {
-      setUser(null);
-      pendingAction.current = null;
-    }
-  };
+  // Logout.
+  const logout = useCallback(async () => {
+    await logoutApi();
 
-  // Open authentication popup
-  const openAuthPrompt = (mode = "login") => {
-    setAuthMode(mode);
-    setIsAuthPromptOpen(true);
-  };
-
-  const closeAuthPrompt = () => {
+    setUser(null);
     setIsAuthPromptOpen(false);
     pendingAction.current = null;
-  };
+  }, []);
 
-  // Check authentication before a restricted action
-  const requireAuth = (action) => {
+  // Open authentication popup.
+  const openAuthPrompt = useCallback((mode = "login") => {
+    setAuthMode(mode);
+    setIsAuthPromptOpen(true);
+  }, []);
+
+  // Close popup and cancel the queued action.
+  const closeAuthPrompt = useCallback(() => {
+    setIsAuthPromptOpen(false);
+    pendingAction.current = null;
+  }, []);
+
+  // Require authentication before a restricted action.
+  const requireAuth = useCallback((action) => {
+    if (isLoading) {
+      pendingAction.current = action || null;
+      return false;
+    }
+
     if (user) {
       return action?.();
     }
 
     pendingAction.current = action || null;
-    openAuthPrompt("login");
+
+    setAuthMode("login");
+    setIsAuthPromptOpen(true);
 
     return false;
-  };
+  }, [isLoading, user]);
 
-  const value = useMemo(
-    () => ({
-      user,
-      isAuthenticated: Boolean(user),
-      isLoading,
+  const value = useMemo(() => ({
+    user,
+    isAuthenticated: Boolean(user),
+    isLoading,
 
-      login,
-      register,
-      logout,
+    login,
+    register,
+    logout,
 
-      isAuthPromptOpen,
-      authMode,
-      setAuthMode,
-      openAuthPrompt,
-      closeAuthPrompt,
-      requireAuth,
-    }),
-    [user, isLoading, isAuthPromptOpen, authMode]
-  );
+    isAuthPromptOpen,
+    authMode,
+    setAuthMode,
+    openAuthPrompt,
+    closeAuthPrompt,
+    requireAuth,
+  }), [
+    user,
+    isLoading,
+    login,
+    register,
+    logout,
+    isAuthPromptOpen,
+    authMode,
+    openAuthPrompt,
+    closeAuthPrompt,
+    requireAuth,
+  ]);
 
   return (
     <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
-
-  return context;
 };

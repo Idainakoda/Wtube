@@ -1,7 +1,7 @@
 
 import { Link } from "react-router-dom";
 import { Play, Plus } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 function FeaturedBanner({ video }) {
   const { isAuthenticated, isLoading, requireAuth } = useAuth();
