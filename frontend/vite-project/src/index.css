@@ -3,6 +3,10 @@
   &::-webkit-scrollbar {
     display: none;
   }
-
   scrollbar-width: none;
+}
+@layer components {
+  .auth-input {
+    @apply w-full bg-[#242424] border border-white/10 rounded-lg px-4 py-3 outline-none focus:border-red-500;
+  }
 }
