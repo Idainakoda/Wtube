@@ -10,6 +10,7 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { getVideoById, getUserChannelSubscribers, toggleSubscription } from "../api/videoApi";
 import demoVideo from "../temp/tempVideo";
+import CommentsSection from "../components/comments/CommentsSection";
 
 const Watch = () => {
   const { videoId } = useParams();
@@ -90,8 +91,6 @@ const Watch = () => {
 
         setSubscribersCount(result.subscribersCount ?? 0);
 
-        // Determine whether the logged-in user subscribes
-        // to this channel.
         const subscribed = user?._id
           ? result.subscribers?.some((subscription) => {
             const subscriberId =
@@ -340,7 +339,7 @@ const Watch = () => {
                         ? "Subscribers unavailable"
                         : `${subscribersCount.toLocaleString()} subscribers`
                     }
-                      
+
                   </p>
                 </div>
 
@@ -431,49 +430,7 @@ const Watch = () => {
 
         {/* Comments */}
         <aside className="min-w-0">
-          <section className="mt-7">
-            <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold">Comments</h2>
-              <span className="text-sm text-slate-400">248</span>
-            </div>
-
-            <div className="mt-5 flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple-600 font-semibold">
-                Y
-              </div>
-
-              <div className="flex-1">
-                <input
-                  type="text"
-                  placeholder="Add a comment..."
-                  className="w-full border-b border-slate-700 bg-transparent pb-2 text-sm outline-none transition focus:border-cyan-500"
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 flex gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-semibold">
-                A
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">Alex</span>
-                  <span className="text-xs text-slate-500">1 day ago</span>
-                </div>
-
-                <p className="mt-2 text-sm text-slate-300">
-                  Really helpful tutorial! Looking forward to more videos.
-                </p>
-
-                <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
-                  <ThumbsUp size={14} />
-                  <MessageCircle size={14} />
-                  Reply
-                </div>
-              </div>
-            </div>
-          </section>
+          <CommentsSection videoId={videoId} />
         </aside>
 
       </div>
