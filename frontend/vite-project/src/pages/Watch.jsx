@@ -7,11 +7,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { useParams } from "react-router-dom";
+import { useAuth } from "../context/useAuth";
 import { getVideoById, getUserChannelSubscribers, toggleSubscription } from "../api/videoApi";
 import demoVideo from "../temp/tempVideo";
 
 const Watch = () => {
   const { videoId } = useParams();
+  const { user, isLoading: authLoading, requireAuth } = useAuth();
   const [video, setVideo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,6 +26,7 @@ const Watch = () => {
   const [subscribersError, setSubscribersError] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState("");
   const bufferingTimer = useRef(null);
 
   useEffect(() => {
@@ -67,7 +70,9 @@ const Watch = () => {
     [videoId]);
 
   useEffect(() => {
-    if (!video?.owner?._id) return;
+    if (!video?.owner?._id || subscriptionLoading) {
+      return;
+    }
 
     const controller = new AbortController();
 
@@ -81,7 +86,23 @@ const Watch = () => {
           { signal: controller.signal }
         );
 
-        setSubscribersCount(result.subscribersCount);
+        if (controller.signal.aborted) return;
+
+        setSubscribersCount(result.subscribersCount ?? 0);
+
+        // Determine whether the logged-in user subscribes
+        // to this channel.
+        const subscribed = user?._id
+          ? result.subscribers?.some((subscription) => {
+            const subscriberId =
+              subscription.subscriber?._id ??
+              subscription.subscriber;
+
+            return String(subscriberId) === String(user._id);
+          })
+          : false;
+
+        setIsSubscribed(Boolean(subscribed));
 
       } catch (err) {
         if (err.name === "AbortError") return;
@@ -89,7 +110,6 @@ const Watch = () => {
         setSubscribersError(
           err.message || "Failed to fetch subscriber count"
         );
-
       } finally {
         if (!controller.signal.aborted) {
           setSubscribersLoading(false);
@@ -99,33 +119,45 @@ const Watch = () => {
 
     fetchSubscribers();
 
-    return () => {
-      controller.abort();
-    };
-  }, [video?.owner?._id]);
+    return () => controller.abort();
+
+  }, [video?.owner?._id, user?._id, authLoading]);
 
   const handleSubscription = async () => {
-    console.log("Subscribe button clicked!");
-
-
-    if (!video?.owner?._id || subscriptionLoading) return;
+    if (
+      !video?.owner?._id ||
+      subscriptionLoading ||
+      !user?._id
+    ) {
+      return;
+    }
 
     try {
       setSubscriptionLoading(true);
+      setSubscriptionError("");
 
       const result = await toggleSubscription(video.owner._id);
 
       setIsSubscribed(result.subscribed);
 
       setSubscribersCount((previousCount) =>
-        Math.max(0, previousCount + (result.subscribed ? 1 : -1))
+        Math.max(
+          0,
+          previousCount + (result.subscribed ? 1 : -1)
+        )
       );
 
     } catch (err) {
-      console.error("Subscription error:", err.message);
+      setSubscriptionError(
+        err.message || "Unable to update subscription"
+      );
     } finally {
       setSubscriptionLoading(false);
     }
+  };
+
+  const handleSubscribeClick = () => {
+    requireAuth(() => handleSubscription());
   };
 
 
@@ -306,24 +338,41 @@ const Watch = () => {
                       ? "Loading subscribers..."
                       : subscribersError
                         ? "Subscribers unavailable"
-                        : `${subscribersCount.toLocaleString()} subscribers`}
+                        : `${subscribersCount.toLocaleString()} subscribers`
+                    }
+                      
                   </p>
                 </div>
 
                 {/* subscribe button */}
                 <button
                   type="button"
-                  onClick={handleSubscription}
-                  disabled={subscriptionLoading}
-                  className="ml-2 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-slate-200 disabled:opacity-50"
+                  onClick={handleSubscribeClick}
+                  disabled={
+                    subscriptionLoading ||
+                    authLoading ||
+                    !video?.owner?._id ||
+                    String(user?._id) === String(video?.owner?._id)
+                  }
+                  className={`ml-2 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${isSubscribed
+                    ? "bg-slate-700 text-white hover:bg-slate-600"
+                    : "bg-white text-black hover:bg-slate-200"
+                    }`}
                 >
                   <Bell size={15} />
+
                   {subscriptionLoading
                     ? "Please wait..."
                     : isSubscribed
                       ? "Subscribed"
                       : "Subscribe"}
                 </button>
+
+                {subscriptionError && (
+                  <p role="alert" className="mt-2 text-sm text-red-400">
+                    {subscriptionError}
+                  </p>
+                )}
               </div>
 
               {/* Video actions */}

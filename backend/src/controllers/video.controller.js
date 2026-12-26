@@ -284,6 +284,7 @@ const getVideoById = asyncHandler(async (req, res) => {
                 likesCount: 1,
                 isLiked: 1,
                 owner: {
+                    _id: "$owner._id",
                     username: "$owner.username",
                     fullName: "$owner.fullName",
                     avatar: "$owner.avatar"
