@@ -1,24 +1,18 @@
+
+import { handleResponse } from "./apiUtils";
+
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
-const handleResponse = async (response, fallbackMessage) => {
-  let result;
+if (!API_URL) {
+  throw new Error("API base URL is not configured");
+}
 
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error(fallbackMessage);
-  }
-
-  if (!response.ok) {
-    const error = new Error(result.message || fallbackMessage);
-    error.status = response.status;
-    throw error;
-  }
-
-  return result.data;
-};
-
-export const getVideoComments = async (videoId, page = 1, limit = 10, { signal } = {}) => {
+export const getVideoComments = async (
+  videoId,
+  page = 1,
+  limit = 10,
+  { signal } = {}
+) => {
   const response = await fetch(
     `${API_URL}/comments/${videoId}?page=${page}&limit=${limit}`,
     {
@@ -35,7 +29,9 @@ export const addComment = async (videoId, content) => {
   const response = await fetch(`${API_URL}/comments/${videoId}`, {
     method: "POST",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({ content }),
   });
 
@@ -46,7 +42,9 @@ export const updateComment = async (commentId, content) => {
   const response = await fetch(`${API_URL}/comments/c/${commentId}`, {
     method: "PATCH",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({ content }),
   });
 

@@ -28,6 +28,10 @@ const Watch = () => {
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
   const [subscriptionError, setSubscriptionError] = useState("");
+  const [isLiked, setIsLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(0);
+  const [likeLoading, setLikeLoading] = useState(false);
+  const [likeError, setLikeError] = useState("");
   const bufferingTimer = useRef(null);
 
   useEffect(() => {
@@ -51,6 +55,8 @@ const Watch = () => {
         });
 
         setVideo(result);
+        setIsLiked(Boolean(result.isLiked));
+        setLikesCount(result.likesCount || 0);
       } catch (err) {
         if (err.name === "AbortError") return;
 
@@ -159,7 +165,33 @@ const Watch = () => {
     requireAuth(() => handleSubscription());
   };
 
+  const handleVideoLike = async () => {
+    if (!video?._id || likeLoading) return;
 
+    try {
+      setLikeLoading(true);
+      setLikeError("");
+
+      const result = await toggleVideoLike(video._id);
+
+      setIsLiked(result.liked);
+
+      setLikesCount((previousCount) =>
+        Math.max(
+          0,
+          previousCount + (result.liked ? 1 : -1)
+        )
+      );
+    } catch (error) {
+      setLikeError(error.message || "Unable to update like");
+    } finally {
+      setLikeLoading(false);
+    }
+  };
+
+  const handleVideoLikeClick = () => {
+    requireAuth(() => handleVideoLike());
+  };
   const recommendedVideos = [
     {
       id: 1,
@@ -378,11 +410,24 @@ const Watch = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700"
+                  onClick={handleVideoLikeClick}
+                  disabled={likeLoading || authLoading}
+                  aria-pressed={isLiked}
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition disabled:opacity-50 ${isLiked
+                    ? "bg-cyan-500 text-slate-950"
+                    : "bg-slate-800 hover:bg-slate-700"
+                    }`}
                 >
                   <ThumbsUp size={17} />
-                  Like
+                  {likeLoading
+                    ? "Please wait..."
+                    : `Like${likesCount > 0 ? ` · ${likesCount}` : ""}`}
                 </button>
+                {likeError && (
+                  <p role="alert" className="text-sm text-red-400">
+                    {likeError}
+                  </p>
+                )}
 
                 <button
                   type="button"
