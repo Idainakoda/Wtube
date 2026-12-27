@@ -1,39 +1,104 @@
+
 import {
-  ThumbsUp, Share2,
-  ListPlus, MoreHorizontal,
-  Bell, MessageCircle,
-  Play, Clock,
-  ChevronDown,
+  ThumbsUp,
+  Share2,
+  ListPlus,
+  Bell,
+  Clock,
 } from "lucide-react";
-import { useEffect, useState, useRef } from "react";
-import { useParams } from "react-router-dom";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+
 import { useAuth } from "../context/useAuth";
-import { getVideoById, getUserChannelSubscribers, toggleSubscription } from "../api/videoApi";
-import demoVideo from "../temp/tempVideo";
+
+import {
+  getVideoById,
+  getAllVideos,
+  getUserChannelSubscribers,
+  toggleSubscription,
+} from "../api/videoApi";
+
+import { toggleVideoLike } from "../api/likeApi";
 import CommentsSection from "../components/comments/CommentsSection";
+import SaveVideoModal from "../components/video/SaveVideoModal";
+
+import demoVideo from "../temp/tempVideo";
+
+const DEFAULT_AVATAR = import.meta.env.VITE_DEFAULT_AVATAR;
+
+const formatDuration = (seconds) => {
+  if (!Number.isFinite(Number(seconds))) return "";
+
+  const totalSeconds = Math.floor(Number(seconds));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const remainingSeconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(
+      remainingSeconds
+    ).padStart(2, "0")}`;
+  }
+
+  return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+};
+
+const formatViews = (views = 0) => {
+  return `${Number(views).toLocaleString()} views`;
+};
+
+const formatDate = (date) => {
+  if (!date) return "";
+
+  return new Date(date).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+};
 
 const Watch = () => {
   const { videoId } = useParams();
-  const { user, isLoading: authLoading, requireAuth } = useAuth();
+
+  const {
+    user,
+    isLoading: authLoading,
+    requireAuth,
+  } = useAuth();
+
   const [video, setVideo] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [videoLoading, setVideoLoading] = useState(true);
   const [videoError, setVideoError] = useState("");
   const [buffering, setBuffering] = useState(false);
   const [bufferingTimeout, setBufferingTimeout] = useState(false);
+
   const [subscribersCount, setSubscribersCount] = useState(0);
   const [subscribersLoading, setSubscribersLoading] = useState(false);
   const [subscribersError, setSubscribersError] = useState("");
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
   const [subscriptionError, setSubscriptionError] = useState("");
+
   const [isLiked, setIsLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
   const [likeLoading, setLikeLoading] = useState(false);
   const [likeError, setLikeError] = useState("");
+
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+
+  const [recommendedVideos, setRecommendedVideos] = useState([]);
+  const [recommendationsLoading, setRecommendationsLoading] =
+    useState(true);
+  const [recommendationsError, setRecommendationsError] = useState("");
+
   const bufferingTimer = useRef(null);
 
+  // Fetch current video
   useEffect(() => {
     const controller = new AbortController();
 
@@ -41,18 +106,32 @@ const Watch = () => {
       try {
         setLoading(true);
         setError("");
+        setVideo(null);
 
-        const USE_DEMO_DATA =
+        setVideoLoading(true);
+        setVideoError("");
+        setBuffering(false);
+        setBufferingTimeout(false);
+
+        clearTimeout(bufferingTimer.current);
+        bufferingTimer.current = null;
+
+        const useDemoData =
           import.meta.env.VITE_USE_DEMO_DATA === "true";
 
-        if (USE_DEMO_DATA && videoId === demoVideo._id) {
+        if (useDemoData && videoId === demoVideo._id) {
           setVideo(demoVideo);
+          setIsLiked(Boolean(demoVideo.isLiked));
+          setLikesCount(demoVideo.likesCount || 0);
+          setVideoLoading(false);
           return;
         }
 
         const result = await getVideoById(videoId, {
           signal: controller.signal,
         });
+
+        if (controller.signal.aborted) return;
 
         setVideo(result);
         setIsLiked(Boolean(result.isLiked));
@@ -61,6 +140,7 @@ const Watch = () => {
         if (err.name === "AbortError") return;
 
         setError(err.message || "Failed to fetch video");
+        setVideoLoading(false);
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -72,14 +152,13 @@ const Watch = () => {
 
     return () => {
       controller.abort();
+      clearTimeout(bufferingTimer.current);
     };
-  },
-    [videoId]);
+  }, [videoId]);
 
+  // Fetch subscribers and current subscription status
   useEffect(() => {
-    if (!video?.owner?._id || subscriptionLoading) {
-      return;
-    }
+    if (!video?.owner?._id || authLoading) return;
 
     const controller = new AbortController();
 
@@ -108,7 +187,6 @@ const Watch = () => {
           : false;
 
         setIsSubscribed(Boolean(subscribed));
-
       } catch (err) {
         if (err.name === "AbortError") return;
 
@@ -125,17 +203,60 @@ const Watch = () => {
     fetchSubscribers();
 
     return () => controller.abort();
-
   }, [video?.owner?._id, user?._id, authLoading]);
 
+  // Fetch recommended videos
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchRecommendations = async () => {
+      try {
+        setRecommendationsLoading(true);
+        setRecommendationsError("");
+
+        const result = await getAllVideos({
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) return;
+
+        const videos = Array.isArray(result)
+          ? result
+          : result?.docs || result?.videos || [];
+
+        const filteredVideos = videos.filter(
+          (item) => String(item._id) !== String(videoId)
+        );
+
+        setRecommendedVideos(filteredVideos);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+
+        setRecommendationsError(
+          err.message || "Unable to load recommended videos"
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setRecommendationsLoading(false);
+        }
+      }
+    };
+
+    fetchRecommendations();
+
+    return () => controller.abort();
+  }, [videoId]);
+
+  // Clear buffering timer when component unmounts
+  useEffect(() => {
+    return () => {
+      clearTimeout(bufferingTimer.current);
+    };
+  }, []);
+
+  // Subscribe / unsubscribe
   const handleSubscription = async () => {
-    if (
-      !video?.owner?._id ||
-      subscriptionLoading ||
-      !user?._id
-    ) {
-      return;
-    }
+    if (!video?.owner?._id || subscriptionLoading) return;
 
     try {
       setSubscriptionLoading(true);
@@ -151,7 +272,6 @@ const Watch = () => {
           previousCount + (result.subscribed ? 1 : -1)
         )
       );
-
     } catch (err) {
       setSubscriptionError(
         err.message || "Unable to update subscription"
@@ -165,6 +285,7 @@ const Watch = () => {
     requireAuth(() => handleSubscription());
   };
 
+  // Like / unlike video
   const handleVideoLike = async () => {
     if (!video?._id || likeLoading) return;
 
@@ -182,8 +303,10 @@ const Watch = () => {
           previousCount + (result.liked ? 1 : -1)
         )
       );
-    } catch (error) {
-      setLikeError(error.message || "Unable to update like");
+    } catch (err) {
+      setLikeError(
+        err.message || "Unable to update like"
+      );
     } finally {
       setLikeLoading(false);
     }
@@ -192,63 +315,47 @@ const Watch = () => {
   const handleVideoLikeClick = () => {
     requireAuth(() => handleVideoLike());
   };
-  const recommendedVideos = [
-    {
-      id: 1,
-      title: "Building Modern Web Applications with React",
-      creator: "Code Academy",
-      views: "125K views",
-      time: "2 days ago",
-      duration: "18:42",
-      color: "from-blue-600 to-cyan-500",
-    },
-    {
-      id: 2,
-      title: "Complete Backend Development Roadmap",
-      creator: "Tech World",
-      views: "89K views",
-      time: "1 week ago",
-      duration: "24:15",
-      color: "from-purple-600 to-pink-500",
-    },
-    {
-      id: 3,
-      title: "Master JavaScript in One Video",
-      creator: "Programming Hub",
-      views: "210K views",
-      time: "3 days ago",
-      duration: "32:10",
-      color: "from-amber-500 to-orange-600",
-    },
-    {
-      id: 4,
-      title: "MongoDB Explained for Beginners",
-      creator: "Dev Simplified",
-      views: "56K views",
-      time: "5 days ago",
-      duration: "15:30",
-      color: "from-emerald-600 to-teal-500",
-    },
-    {
-      id: 5,
-      title: "MongoDB Explained for Beginners",
-      creator: "Dev Simplified",
-      views: "56K views",
-      time: "5 days ago",
-      duration: "15:30",
-      color: "from-emerald-600 to-teal-500",
-    },
-  ];
 
-  useEffect(() => {
-    return () => {
-      clearTimeout(bufferingTimer.current);
+  // Open save modal
+  const handleSaveClick = () => {
+    requireAuth(() => setIsSaveModalOpen(true));
+  };
+
+  // Share current video
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+
+    const shareData = {
+      title: video?.title || "Watch this video on WTUBE",
+      text: video?.description || "Check out this video!",
+      url: shareUrl,
     };
-  }, []);
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        alert("Video link copied to clipboard!");
+      } else {
+        window.prompt("Copy this video link:", shareUrl);
+      }
+    } catch (err) {
+      if (err.name !== "AbortError") {
+        console.error("Unable to share video:", err);
+      }
+    }
+  };
+
+  const isOwnChannel =
+    user?._id &&
+    video?.owner?._id &&
+    String(user._id) === String(video.owner._id);
 
   return (
     <div className="min-h-screen bg-slate-950 text-white">
       <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+
         {/* Main content */}
         <main className="min-w-0">
 
@@ -262,57 +369,73 @@ const Watch = () => {
             )}
 
             {!loading && error && (
-              <div className="flex h-full items-center justify-center text-red-400">
+              <div className="flex h-full items-center justify-center text-center text-red-400">
                 {error}
               </div>
             )}
 
             {!loading && !error && video && (
-              <video
-                key={video._id}
-                src={video.videoFile}
-                poster={video.thumbnail}
-                controls
-                className="h-full w-full"
-                onLoadStart={() => {
-                  setVideoLoading(true);
-                  setVideoError("");
-                }}
+              <>
+                <video
+                  key={video._id}
+                  src={video.videoFile}
+                  poster={video.thumbnail}
+                  controls
+                  playsInline
+                  className="h-full w-full"
+                  onLoadStart={() => {
+                    setVideoLoading(true);
+                    setVideoError("");
+                  }}
+                  onCanPlay={() => {
+                    setVideoLoading(false);
+                    setBuffering(false);
+                    setBufferingTimeout(false);
 
-                onCanPlay={() => {
-                  setVideoLoading(false);
-                }}
-
-                onError={() => {
-                  setVideoLoading(false);
-                  setBuffering(false);
-                  setVideoError("Unable to load the video.Please try again");
-                  setBufferingTimeout(false);
-                  clearTimeout(bufferingTimer.current);
-                  bufferingTimer.current = null;
-                }}
-
-                onWaiting={() => {
-                  setBuffering(true);
-                  if (bufferingTimer.current) return;
-
-                  bufferingTimer.current = setTimeout(() => {
-                    setBufferingTimeout(true);
+                    clearTimeout(bufferingTimer.current);
                     bufferingTimer.current = null;
-                  }, 10000);
-                }}
+                  }}
+                  onError={() => {
+                    setVideoLoading(false);
+                    setBuffering(false);
+                    setVideoError(
+                      "Unable to load the video. Please try again."
+                    );
+                    setBufferingTimeout(false);
 
-                onPlaying={() => {
-                  setBuffering(false);
-                  setBufferingTimeout(false);
+                    clearTimeout(bufferingTimer.current);
+                    bufferingTimer.current = null;
+                  }}
+                  onWaiting={() => {
+                    setBuffering(true);
 
-                  clearTimeout(bufferingTimer.current);
-                  bufferingTimer.current = null;
-                }}
-              >
-                Your browser does not support the video element.
-              </video>
+                    if (bufferingTimer.current) return;
+
+                    bufferingTimer.current = setTimeout(() => {
+                      setBufferingTimeout(true);
+                      bufferingTimer.current = null;
+                    }, 10000);
+                  }}
+                  onPlaying={() => {
+                    setVideoLoading(false);
+                    setBuffering(false);
+                    setBufferingTimeout(false);
+
+                    clearTimeout(bufferingTimer.current);
+                    bufferingTimer.current = null;
+                  }}
+                >
+                  Your browser does not support the video element.
+                </video>
+
+                {videoLoading && (
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/40">
+                    <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/30 border-t-cyan-400" />
+                  </div>
+                )}
+              </>
             )}
+
             {videoError && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/90 p-4 text-center text-red-400">
                 <p>{videoError}</p>
@@ -334,199 +457,255 @@ const Watch = () => {
             )}
 
             {buffering && !bufferingTimeout && !videoError && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40">
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/40">
                 <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/30 border-t-cyan-400" />
               </div>
             )}
-
           </div>
 
           {/* Video information */}
-          <div className="mt-5">
-            <h1 className="text-xl font-bold sm:text-2xl">
-              Complete Full Stack Web Development Roadmap
-            </h1>
+          {video && (
+            <div className="mt-5">
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+              <h1 className="text-xl font-bold sm:text-2xl">
+                {video.title}
+              </h1>
 
-              {/* Creator information */}
-              <div className="flex items-center gap-3">
-                <img src={video?.owner?.avatar || import.meta.env.VITE_DEFAULT_AVATAR} alt="CA" className="h-11 w-11 rounded-full object-cover"
-                  onError={(event) => {
-                    const fallback = import.meta.env.VITE_DEFAULT_AVATAR;
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
 
-                    if (event.currentTarget.src !== fallback) {
-                      event.currentTarget.src = fallback;
+                {/* Creator information */}
+                <div className="flex flex-wrap items-center gap-3">
+
+                  <Link to={`/channel/${video.owner?.username}`}>
+                    <img
+                      src={video.owner?.avatar || DEFAULT_AVATAR}
+                      alt={video.owner?.fullName || "Creator"}
+                      className="h-11 w-11 rounded-full object-cover"
+                      onError={(event) => {
+                        if (DEFAULT_AVATAR) {
+                          event.currentTarget.src = DEFAULT_AVATAR;
+                        }
+                      }}
+                    />
+                  </Link>
+
+                  <div>
+                    <h3 className="font-semibold">
+                      {video.owner?.fullName || video.owner?.username}
+                    </h3>
+
+                    <p className="text-xs text-slate-400">
+                      {subscribersLoading
+                        ? "Loading subscribers..."
+                        : subscribersError
+                          ? "Subscribers unavailable"
+                          : `${subscribersCount.toLocaleString()} subscribers`}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSubscribeClick}
+                    disabled={
+                      subscriptionLoading ||
+                      authLoading ||
+                      !video.owner?._id ||
+                      Boolean(isOwnChannel)
                     }
-                  }}
-                />
+                    className={`ml-2 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${isSubscribed
+                        ? "bg-slate-700 text-white hover:bg-slate-600"
+                        : "bg-white text-black hover:bg-slate-200"
+                      }`}
+                  >
+                    <Bell size={15} />
 
-                {/* Full name and subscribers*/}
-                <div>
-                  <h3 className="font-semibold">{video?.owner?.fullName}</h3>
-                  <p className="text-xs text-slate-400">
-                    {subscribersLoading
-                      ? "Loading subscribers..."
-                      : subscribersError
-                        ? "Subscribers unavailable"
-                        : `${subscribersCount.toLocaleString()} subscribers`
-                    }
+                    {subscriptionLoading
+                      ? "Please wait..."
+                      : isSubscribed
+                        ? "Subscribed"
+                        : "Subscribe"}
+                  </button>
 
-                  </p>
+                  {subscriptionError && (
+                    <p role="alert" className="text-sm text-red-400">
+                      {subscriptionError}
+                    </p>
+                  )}
                 </div>
 
-                {/* subscribe button */}
-                <button
-                  type="button"
-                  onClick={handleSubscribeClick}
-                  disabled={
-                    subscriptionLoading ||
-                    authLoading ||
-                    !video?.owner?._id ||
-                    String(user?._id) === String(video?.owner?._id)
-                  }
-                  className={`ml-2 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${isSubscribed
-                    ? "bg-slate-700 text-white hover:bg-slate-600"
-                    : "bg-white text-black hover:bg-slate-200"
-                    }`}
-                >
-                  <Bell size={15} />
+                {/* Video actions */}
+                <div className="flex flex-wrap items-center gap-2">
 
-                  {subscriptionLoading
-                    ? "Please wait..."
-                    : isSubscribed
-                      ? "Subscribed"
-                      : "Subscribe"}
-                </button>
+                  {/* Like */}
+                  <button
+                    type="button"
+                    onClick={handleVideoLikeClick}
+                    disabled={likeLoading || authLoading}
+                    aria-pressed={isLiked}
+                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition disabled:opacity-50 ${isLiked
+                        ? "bg-cyan-500 text-slate-950"
+                        : "bg-slate-800 hover:bg-slate-700"
+                      }`}
+                  >
+                    <ThumbsUp size={17} />
 
-                {subscriptionError && (
-                  <p role="alert" className="mt-2 text-sm text-red-400">
-                    {subscriptionError}
-                  </p>
-                )}
-              </div>
+                    {likeLoading
+                      ? "Please wait..."
+                      : `Like${likesCount > 0 ? ` · ${likesCount}` : ""}`}
+                  </button>
 
-              {/* Video actions */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleVideoLikeClick}
-                  disabled={likeLoading || authLoading}
-                  aria-pressed={isLiked}
-                  className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition disabled:opacity-50 ${isLiked
-                    ? "bg-cyan-500 text-slate-950"
-                    : "bg-slate-800 hover:bg-slate-700"
-                    }`}
-                >
-                  <ThumbsUp size={17} />
-                  {likeLoading
-                    ? "Please wait..."
-                    : `Like${likesCount > 0 ? ` · ${likesCount}` : ""}`}
-                </button>
-                {likeError && (
-                  <p role="alert" className="text-sm text-red-400">
-                    {likeError}
-                  </p>
-                )}
+                  {likeError && (
+                    <p role="alert" className="text-sm text-red-400">
+                      {likeError}
+                    </p>
+                  )}
 
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700"
-                >
-                  <Share2 size={17} />
-                  Share
-                </button>
+                  {/* Share */}
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700"
+                  >
+                    <Share2 size={17} />
+                    Share
+                  </button>
 
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700"
-                >
-                  <ListPlus size={17} />
-                  Save
-                </button>
+                  {/* Save */}
+                  <button
+                    type="button"
+                    onClick={handleSaveClick}
+                    disabled={authLoading || !video._id}
+                    className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    <ListPlus size={17} />
+                    Save
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Description */}
-          <div className="mt-5 rounded-xl bg-slate-900 p-4">
-            <div className="flex flex-wrap gap-3 text-sm font-semibold">
-              <span>125K views</span>
-              <span>2 days ago</span>
-              <span className="text-cyan-400">#WebDevelopment</span>
+          {video && (
+            <div className="mt-5 rounded-xl bg-slate-900 p-4">
+              <div className="flex flex-wrap gap-3 text-sm font-semibold">
+                <span>{formatViews(video.views)}</span>
+                <span>{formatDate(video.createdAt)}</span>
+              </div>
+
+              <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-300">
+                {video.description}
+              </p>
             </div>
-
-            <p className="mt-3 text-sm leading-6 text-slate-300">
-              Learn full stack web development from scratch. This video
-              covers frontend development, backend development, databases,
-              APIs, and everything you need to start building real-world
-              applications.
-            </p>
-
-            <button
-              type="button"
-              className="mt-3 flex items-center gap-1 text-sm font-semibold text-cyan-400"
-            >
-              Show more
-              <ChevronDown size={16} />
-            </button>
-          </div>
+          )}
         </main>
 
         {/* Comments */}
         <aside className="min-w-0">
-          <CommentsSection videoId={videoId} />
+          {!loading && !error && video && (
+            <CommentsSection videoId={videoId} />
+          )}
         </aside>
-
       </div>
 
+      {/* Recommended videos */}
+      <section className="mx-auto mt-8 w-full max-w-[1600px] px-4 pb-8">
 
-      {/* Recommended Videos */}
-      <section className="mt-8 w-full">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold">Recommended Videos</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Discover more videos
+        <div className="mb-5">
+          <h2 className="text-xl font-bold">
+            Recommended Videos
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-400">
+            Discover more videos
+          </p>
+        </div>
+
+        {recommendationsLoading && (
+          <p className="text-sm text-slate-400">
+            Loading recommended videos...
+          </p>
+        )}
+
+        {recommendationsError && (
+          <p role="alert" className="text-sm text-red-400">
+            {recommendationsError}
+          </p>
+        )}
+
+        {!recommendationsLoading &&
+          !recommendationsError &&
+          recommendedVideos.length === 0 && (
+            <p className="text-sm text-slate-400">
+              No other videos available right now.
             </p>
-          </div>
-        </div>
+          )}
 
-        <div className="flex gap-5 scrollbar-hide overflow-x-auto overflow-y-visible px-2 pt-3 pb-6 scroll-smooth snap-x snap-mandatory">
-          {recommendedVideos.map((video) => (
-            <div
-              key={video.id}
-              className="group w-72 shrink-0 cursor-pointer snap-start transition-all duration-300 hover:-translate-y-2"
-            >
-              {/* Thumbnail */}
-              <div
-                className={`relative aspect-video overflow-hidden rounded-xl bg-gradient-to-br ${video.color} transition-all duration-300 group-hover:shadow-lg group-hover:shadow-cyan-500/20`}
-              >
-                <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs">
-                  {video.duration}
-                </span>
-              </div>
+        {!recommendationsLoading &&
+          recommendedVideos.length > 0 && (
+            <div className="flex gap-5 overflow-x-auto overflow-y-visible px-2 pt-3 pb-6 scroll-smooth snap-x snap-mandatory">
 
-              {/* Video details */}
-              <div className="mt-3">
-                <h3 className="line-clamp-2 font-semibold transition-colors duration-300 group-hover:text-cyan-400">
-                  {video.title}
-                </h3>
+              {recommendedVideos.map((recommendedVideo) => (
+                <Link
+                  key={recommendedVideo._id}
+                  to={`/watch/${recommendedVideo._id}`}
+                  className="group w-72 shrink-0 snap-start"
+                >
+                  {/* Thumbnail */}
+                  <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-800 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-cyan-500/20">
 
-                <p className="mt-2 text-sm text-slate-400">
-                  {video.creator}
-                </p>
+                    {recommendedVideo.thumbnail ? (
+                      <img
+                        src={recommendedVideo.thumbnail}
+                        alt={recommendedVideo.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-slate-500">
+                        No thumbnail
+                      </div>
+                    )}
 
-                <p className="mt-1 text-xs text-slate-500">
-                  {video.views} · {video.time}
-                </p>
-              </div>
+                    {recommendedVideo.duration != null && (
+                      <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs">
+                        {formatDuration(recommendedVideo.duration)}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Video details */}
+                  <div className="mt-3">
+                    <h3 className="line-clamp-2 font-semibold transition-colors group-hover:text-cyan-400">
+                      {recommendedVideo.title}
+                    </h3>
+
+                    <p className="mt-2 text-sm text-slate-400">
+                      {recommendedVideo.owner?.fullName ||
+                        recommendedVideo.owner?.username ||
+                        "Unknown creator"}
+                    </p>
+
+                    <p className="mt-1 text-xs text-slate-500">
+                      {formatViews(recommendedVideo.views)}
+                      {recommendedVideo.createdAt &&
+                        ` · ${formatDate(recommendedVideo.createdAt)}`}
+                    </p>
+                  </div>
+                </Link>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
       </section>
 
-
+      {/* Save video modal */}
+      {isSaveModalOpen && user?._id && video?._id && (
+        <SaveVideoModal
+          videoId={video._id}
+          userId={user._id}
+          onClose={() => setIsSaveModalOpen(false)}
+        />
+      )}
     </div>
   );
 };
