@@ -5,7 +5,6 @@ import { uploadOncloudinary } from "../utils/clodinary.js";
 import { apiRes } from "../utils/apiResponse.js";
 import { v2 as cloudinary } from "cloudinary";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -357,6 +356,10 @@ const changeCurrentPassword = asyncHandler(
             newpassword
         } = req.body;
 
+        if (!oldpassword || !newpassword || newpassword.length < 8) {
+            throw new apiErrors(400, "Current password and a new password of at least 8 characters are required");
+        }
+
 
         const user = await User.findById(
             req.user?._id
@@ -433,10 +436,8 @@ const getCurrentUser = asyncHandler(
 const changeAccountDetails = asyncHandler(
     async (req, res) => {
 
-        const {
-            fullName,
-            email
-        } = req.body;
+        const fullName = req.body.fullName?.trim();
+        const email = req.body.email?.trim().toLowerCase();
 
 
         if (!fullName || !email) {
@@ -445,6 +446,9 @@ const changeAccountDetails = asyncHandler(
                 "All fields are required"
             );
         }
+
+        const duplicate = await User.findOne({ email, _id: { $ne: req.user._id } });
+        if (duplicate) throw new apiErrors(409, "Email is already in use");
 
 
         const user = await User.findByIdAndUpdate(
@@ -492,9 +496,12 @@ const deleteOldImage = async (imageUrl) => {
         return;
     }
 
+    if (imageUrl === process.env.DEFAULT_AVATAR_URL) return;
 
-    const publicId = imageUrl
-        .split("/upload/")[1]
+
+    const uploadedPath = imageUrl.split("/upload/")[1];
+    if (!uploadedPath) return;
+    const publicId = uploadedPath
         .replace(/^v\d+\//, "")
         .replace(/\.[^/.]+$/, "");
 
@@ -746,9 +753,6 @@ const getUserChannelProfile = asyncHandler(async (req, res) => {
 
                 avatar: 1,
                 coverImage: 1,
-                email: 1
-
-
             }
 
         }
@@ -758,7 +762,6 @@ const getUserChannelProfile = asyncHandler(async (req, res) => {
         throw new apiErrors(404, "Channel does not exist")
     }
 
-    console.log(channel);
     return res
         .status(200)
         .json(new apiRes(200, channel[0], "User channel found"));
@@ -769,50 +772,16 @@ const getUserChannelProfile = asyncHandler(async (req, res) => {
 // ======================================================
 
 const getWatchHistory = asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user._id)
+        .select("watchHistory")
+        .populate({
+            path: "watchHistory",
+            populate: { path: "owner", select: "fullName username avatar" }
+        });
 
-    const user = await User.aggregate([
-        {
-            $match: {
-                _id: new mongoose.Types.ObjectId(req.user._id)
-            }
-        },
-        {
-            $lookup: {
-                from: "videos",
-                localField: "watchHistory",
-                foreignField: "_id",
-                as: "watchHistory",
-                pipeline: [
-                    {
-                        $lookup: {
-                            from: "users",
-                            localField: "owner",
-                            foreignField: "_id",
-                            as: "owner",
-                            pipeline: [
-                                {
-                                    $project: {
-                                        fullName: 1,
-                                        username: 1,
-                                        avatar: 1
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        $addFields: {
-                            owner: "$owner"
-                        }
-                    }
-                ]
-            }
-        }
-    ])
-
-    return res.
-        status(200)
-        .json(new apiRes(200, user[0].watchHistory, "Watch history fetched"))
+    return res.status(200).json(
+        new apiRes(200, (user?.watchHistory || []).filter(Boolean), "Watch history fetched")
+    );
 
 });
 // ======================================================

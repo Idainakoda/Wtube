@@ -85,6 +85,10 @@ const getSubscribedChannels = asyncHandler(async (req, res) => {
         throw new apiErrors(400, "Invalid subscriber ID");
     }
 
+    if (String(subscriberId) !== String(req.user._id)) {
+        throw new apiErrors(403, "You cannot view another user's subscriptions");
+    }
+
     const user = await User.findById(subscriberId);
 
     if (!user) {

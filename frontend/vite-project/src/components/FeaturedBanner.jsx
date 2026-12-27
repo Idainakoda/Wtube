@@ -1,24 +1,15 @@
 
 import { Link } from "react-router-dom";
-import { Play, Plus } from "lucide-react";
-import { useAuth } from "../context/useAuth";
+import { Play } from "lucide-react";
+import ImageWithFallback from "./common/ImageWithFallback";
 
 function FeaturedBanner({ video }) {
-  const { isAuthenticated, isLoading, requireAuth } = useAuth();
-
-  const handleWatchlist = () => {
-    if (isLoading) return;
-
-    requireAuth(() => {
-      // Connect the actual Watchlist save API here.
-      console.log("Watchlist action ready for implementation.");
-    });
-  };
 
   return (
     <section className="relative h-[280px] md:h-[340px] overflow-hidden rounded-2xl bg-[#20202D]">
-      <img
+      <ImageWithFallback
         src={video.thumbnail}
+        fallbackSrc={import.meta.env.VITE_DEFAULT_AVATAR}
         alt={video.title}
         className="absolute inset-0 h-full w-full object-cover"
       />
@@ -47,15 +38,6 @@ function FeaturedBanner({ video }) {
             Watch Now
           </Link>
 
-          <button
-            type="button"
-            onClick={handleWatchlist}
-            disabled={isLoading}
-            className="flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-wait disabled:opacity-50"
-          >
-            <Plus size={18} />
-            Watchlist
-          </button>
         </div>
       </div>
     </section>

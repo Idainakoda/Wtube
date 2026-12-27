@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors"
 import cookieParser from "cookie-parser"
+import { apiErrors } from "./utils/apiErrors.js";
 
 const app = express();
 
@@ -32,4 +33,20 @@ app.use("/api/v1/comments", commentRouter)
 app.use("/api/v1/likes", likeRouter)
 app.use("/api/v1/playlists", playlistRouter)
 app.use("/api/v1/subscriptions", subscriptionRouter)
+
+app.use((req, res, next) => next(new apiErrors(404, "API endpoint not found")));
+app.use((error, req, res, next) => {
+    const statusCode = error?.name === "JsonWebTokenError" || error?.name === "TokenExpiredError"
+        ? 401
+        : error?.name === "CastError" || error?.name === "ValidationError"
+            ? 400
+        : Number(error?.statusCode || error?.status || (error?.name === "MulterError" ? 400 : 500));
+    res.status(statusCode).json({
+        statusCode,
+        data: null,
+        message: statusCode >= 500 ? "Internal server error" : (error.message || "Request failed"),
+        success: false,
+        errors: error.errors || [],
+    });
+});
 export { app };

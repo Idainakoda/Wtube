@@ -13,7 +13,7 @@ function MainLayout() {
 
         <Sidebar />
 
-        <main className="flex-1 min-w-0 min-h-[calc(100vh-68px)] p-6 text-white">
+        <main className="min-w-0 flex-1 min-h-[calc(100vh-68px)] p-4 text-white sm:p-6">
           <Outlet />
         </main>
 

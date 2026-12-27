@@ -1,73 +1,38 @@
-
-import { handleResponse } from "./apiUtils";
+import { apiFetch, handleResponse } from "./apiUtils";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL;
+if (!API_URL) throw new Error("API base URL is not configured");
 
-if (!API_URL) {
-  throw new Error("API base URL is not configured");
-}
-
-export const getVideoComments = async (
-  videoId,
-  page = 1,
-  limit = 10,
-  { signal } = {}
-) => {
-  const response = await fetch(
-    `${API_URL}/comments/${videoId}?page=${page}&limit=${limit}`,
-    {
-      method: "GET",
-      credentials: "include",
-      signal,
-    }
-  );
-
+export const getVideoComments = async (videoId, page = 1, limit = 10, { signal } = {}) => {
+  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
+  const response = await apiFetch(`/comments/${encodeURIComponent(videoId)}?${query}`, { signal });
   return handleResponse(response, "Failed to fetch comments");
 };
 
 export const addComment = async (videoId, content) => {
-  const response = await fetch(`${API_URL}/comments/${videoId}`, {
+  const response = await apiFetch(`/comments/${encodeURIComponent(videoId)}`, {
     method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ content }),
   });
-
   return handleResponse(response, "Failed to add comment");
 };
 
 export const updateComment = async (commentId, content) => {
-  const response = await fetch(`${API_URL}/comments/c/${commentId}`, {
+  const response = await apiFetch(`/comments/c/${encodeURIComponent(commentId)}`, {
     method: "PATCH",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ content }),
   });
-
   return handleResponse(response, "Failed to update comment");
 };
 
 export const deleteComment = async (commentId) => {
-  const response = await fetch(`${API_URL}/comments/c/${commentId}`, {
-    method: "DELETE",
-    credentials: "include",
-  });
-
+  const response = await apiFetch(`/comments/c/${encodeURIComponent(commentId)}`, { method: "DELETE" });
   return handleResponse(response, "Failed to delete comment");
 };
 
 export const toggleCommentLike = async (commentId) => {
-  const response = await fetch(
-    `${API_URL}/likes/toggle/c/${commentId}`,
-    {
-      method: "POST",
-      credentials: "include",
-    }
-  );
-
+  const response = await apiFetch(`/likes/toggle/c/${encodeURIComponent(commentId)}`, { method: "POST" });
   return handleResponse(response, "Failed to update comment like");
 };

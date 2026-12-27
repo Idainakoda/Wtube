@@ -1,5 +1,4 @@
 import { v2 as cloudinary } from 'cloudinary';
-import { response } from 'express';
 import fs from "fs";
 
 const uploadOncloudinary = async function (localFilePath) {
@@ -17,16 +16,16 @@ const uploadOncloudinary = async function (localFilePath) {
             .upload(localFilePath, {
                 resource_type: "auto"
             })
-        fs.unlinkSync(localFilePath)
+        if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath)
         return uploadResult
     } catch (error) {
         console.log("CLOUDINARY ERROR:", error);
-        fs.unlinkSync(localFilePath)
+        if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath)
         return null;
     }
 }
 
-const deletefromCloudinary = async (fileUrl) => {
+const deletefromCloudinary = async (fileUrl, resourceType = "video") => {
     try {
         const parts = fileUrl.split("/");
 
@@ -42,7 +41,7 @@ const deletefromCloudinary = async (fileUrl) => {
         );
 
         const response = await cloudinary.uploader.destroy(publicId, {
-            resource_type: "video"
+            resource_type: resourceType
         });
 
         return response;

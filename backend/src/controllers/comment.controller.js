@@ -4,6 +4,7 @@ import { apiRes } from "../utils/apiResponse.js";
 import mongoose from "mongoose";
 import { Video } from "../models/video.model.js";
 import { Comment } from "../models/comment.model.js";
+import { Like } from "../models/like.model.js";
 
 const getVideoComments = asyncHandler(async (req, res) => {
     const { videoId } = req.params
@@ -127,6 +128,9 @@ const getVideoComments = asyncHandler(async (req, res) => {
 const addComment = asyncHandler(async (req, res) => {
     const { videoId } = req.params
     const { content } = req.body
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new apiErrors(400, "Invalid video ID");
+    }
     if (!content || !content.trim()) {
         throw new apiErrors(400, "Comment cannot be empty");
     }
@@ -138,7 +142,7 @@ const addComment = asyncHandler(async (req, res) => {
     }
 
     const comment = await Comment.create({
-        content,
+        content: content.trim(),
         video: videoId,
         owner: req.user._id
     })
@@ -157,6 +161,9 @@ const addComment = asyncHandler(async (req, res) => {
 const updateComment = asyncHandler(async (req, res) => {
     const { commentId } = req.params;
     const { content } = req.body;
+    if (!mongoose.isValidObjectId(commentId)) {
+        throw new apiErrors(400, "Invalid comment ID");
+    }
     if (!content || !content.trim()) {
         throw new apiErrors(400, "Comment cannot be empty");
     }
@@ -177,7 +184,7 @@ const updateComment = asyncHandler(async (req, res) => {
         commentId,
         {
             $set: {
-                content: content
+                content: content.trim()
             }
         },
         {
@@ -199,6 +206,10 @@ const updateComment = asyncHandler(async (req, res) => {
 const deleteComment = asyncHandler(async (req, res) => {
     const { commentId } = req.params;
 
+    if (!mongoose.isValidObjectId(commentId)) {
+        throw new apiErrors(400, "Invalid comment ID");
+    }
+
     const comment = await Comment.findById(commentId);
 
     if (!comment) {
@@ -213,6 +224,7 @@ const deleteComment = asyncHandler(async (req, res) => {
     }
 
     await Comment.findByIdAndDelete(commentId);
+    await Like.deleteMany({ comment: commentId });
 
     return res
         .status(200)

@@ -15,14 +15,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 function Sidebar() {
-  const {
-    user,
-    isAuthenticated,
-    isLoading,
-    requireAuth,
-    openAuthPrompt,
-    logout,
-  } = useAuth();
+  const { isAuthenticated, isLoading, openAuthPrompt, logout } = useAuth();
 
   const navigate = useNavigate();
 
@@ -59,21 +52,6 @@ function Sidebar() {
     },
   ];
 
-  const handleItemClick = (event, item) => {
-    if (!item.restricted) return;
-
-    // These destination pages are not implemented yet.
-    event.preventDefault();
-
-    if (isLoading) return;
-
-    if (!isAuthenticated) {
-      requireAuth();
-      return;
-    }
-
-    console.log(`${item.name} page is not implemented yet.`);
-  };
   const renderLinks = (items) =>
     items.map((item) => {
       const Icon = item.icon;
@@ -82,8 +60,8 @@ function Sidebar() {
         <NavLink
           key={item.name}
           to={item.path}
+          aria-label={item.name}
           end={item.path === "/"}
-          onClick={(event) => handleItemClick(event, item)}
           className={({ isActive }) =>
             `relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${isActive
               ? "bg-teal-400/10 text-teal-400"
@@ -99,7 +77,7 @@ function Sidebar() {
 
               <Icon size={19} strokeWidth={isActive ? 2.3 : 1.8} />
 
-              <span className="text-[13px] font-medium">
+              <span className="hidden text-[13px] font-medium sm:inline">
                 {item.name}
               </span>
             </>
@@ -118,10 +96,10 @@ function Sidebar() {
   };
 
   return (
-    <aside className="w-[220px] shrink-0 h-[calc(100vh-68px)] bg-[#191922] border-r border-white/[0.08] px-3 py-6 flex flex-col justify-between sticky top-[68px] overflow-y-auto">
+    <aside className="w-[58px] shrink-0 h-[calc(100vh-68px)] bg-[#191922] border-r border-white/[0.08] px-1 py-3 sm:w-[180px] sm:px-2 sm:py-6 md:w-[220px] sticky top-[68px] overflow-y-auto flex flex-col justify-between">
       <div className="space-y-7">
         <div>
-          <p className="text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider">
+          <p className="hidden text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider sm:block">
             Menu
           </p>
 
@@ -131,7 +109,7 @@ function Sidebar() {
         </div>
 
         <div>
-          <p className="text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider">
+          <p className="hidden text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider sm:block">
             Library
           </p>
 
@@ -142,36 +120,39 @@ function Sidebar() {
       </div>
 
       <div>
-        <p className="text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider">
+        <p className="hidden text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider sm:block">
           General
         </p>
 
         <nav className="space-y-1">
           <NavLink
             to="/settings"
+            aria-label="Settings"
             className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#A1A1B0] hover:bg-white/[0.04] hover:text-white transition"
           >
             <Settings size={19} />
-            <span className="text-[13px] font-medium">Settings</span>
+            <span className="hidden text-[13px] font-medium sm:inline">Settings</span>
           </NavLink>
 
           {isLoading ? null : isAuthenticated ? (
             <button
               type="button"
+              aria-label="Log out"
               onClick={handleLogout}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#A1A1B0] hover:bg-red-500/10 hover:text-red-400 transition"
             >
               <LogOut size={19} />
-              <span className="text-[13px] font-medium">Log Out</span>
+              <span className="hidden text-[13px] font-medium sm:inline">Log Out</span>
             </button>
           ) : (
             <button
               type="button"
+              aria-label="Log in"
               onClick={() => openAuthPrompt("login")}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[#A1A1B0] hover:bg-teal-500/10 hover:text-teal-400 transition"
             >
               <LogOut size={19} />
-              <span className="text-[13px] font-medium">Login</span>
+              <span className="hidden text-[13px] font-medium sm:inline">Login</span>
             </button>
           )}
         </nav>

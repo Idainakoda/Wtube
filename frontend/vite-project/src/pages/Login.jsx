@@ -51,13 +51,16 @@ function Login({ onSwitchToRegister, onSuccess, isModal = false }) {
         Sign in to continue to WTUBE
       </p>
 
+      {location.state?.message && <p role="status" className="mb-4 text-center text-sm text-emerald-400">{location.state.message}</p>}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm mb-2">
+          <label htmlFor="login-identifier" className="block text-sm mb-2">
             Username or Email
           </label>
 
           <input
+            id="login-identifier"
             type="text"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
@@ -69,11 +72,12 @@ function Login({ onSwitchToRegister, onSuccess, isModal = false }) {
         </div>
 
         <div>
-          <label className="block text-sm mb-2">
+          <label htmlFor="login-password" className="block text-sm mb-2">
             Password
           </label>
 
           <input
+            id="login-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

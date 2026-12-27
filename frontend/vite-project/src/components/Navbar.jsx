@@ -1,8 +1,9 @@
 
-import { useState } from "react";
-import { Search, Bell, ChevronDown } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Search, ChevronDown } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import Avatar from "./common/Avatar";
 
 function Navbar() {
   const {
@@ -16,17 +17,18 @@ function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("q") || "");
+  useEffect(() => setSearch(searchParams.get("q") || ""), [searchParams]);
+
+  const submitSearch = (event) => {
+    event.preventDefault();
+    const query = search.trim();
+    navigate(query ? `/explore?q=${encodeURIComponent(query)}` : "/explore");
+  };
 
   const displayName =
     user?.fullName || user?.username || "Guest";
-
-  const initials = displayName
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   const handleLogout = async () => {
     try {
@@ -40,8 +42,8 @@ function Navbar() {
   };
 
   return (
-    <header className="h-[68px] bg-[#191922] border-b border-white/[0.08] flex items-center justify-between px-6 sticky top-0 z-50">
-      <div className="flex items-center gap-2 min-w-[240px]">
+    <header className="sticky top-0 z-50 flex h-[68px] items-center justify-between gap-2 border-b border-white/[0.08] bg-[#191922] px-3 sm:gap-4 sm:px-6">
+      <button type="button" onClick={() => navigate("/")} className="flex min-w-0 items-center gap-2 text-left sm:min-w-[180px]">
         <div className="h-8 w-8 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center">
           <span className="text-white text-sm">▶</span>
         </div>
@@ -49,29 +51,22 @@ function Navbar() {
         <h1 className="text-xl font-extrabold tracking-tight text-white">
           W<span className="text-teal-400">TUBE</span>
         </h1>
-      </div>
+      </button>
 
-      <div className="flex items-center gap-3 bg-[#24242F] rounded-xl px-4 py-2.5 w-full max-w-[440px] border border-white/[0.06] focus-within:border-teal-400/50 transition">
+      <form onSubmit={submitSearch} className="flex items-center gap-3 bg-[#24242F] rounded-xl px-4 py-2.5 w-full max-w-[440px] border border-white/[0.06] focus-within:border-teal-400/50 transition">
         <Search size={19} className="text-gray-400 shrink-0" />
         <input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           type="text"
           placeholder="Search videos..."
+          aria-label="Search videos"
           className="bg-transparent outline-none text-white placeholder-gray-500 w-full text-sm"
         />
-      </div>
+        <button type="submit" className="sr-only">Search</button>
+      </form>
 
-      <div className="flex items-center justify-end gap-6 min-w-[240px]">
-        {isAuthenticated && (
-          <button
-            type="button"
-            className="relative text-gray-400 hover:text-teal-400 transition"
-            title="Notifications"
-          >
-            <Bell size={21} />
-            <span className="absolute -top-1 -right-1 h-2 w-2 bg-teal-400 rounded-full" />
-          </button>
-        )}
-
+      <div className="flex min-w-0 items-center justify-end gap-2 sm:min-w-[240px] sm:gap-6">
         {isLoading ? (
           <span className="text-sm text-gray-400">
             Checking session...
@@ -84,19 +79,9 @@ function Navbar() {
               className="flex items-center gap-2.5 group"
               aria-expanded={menuOpen}
             >
-              {user?.avatar ? (
-                <img
-                  src={user.avatar}
-                  alt={displayName}
-                  className="h-9 w-9 rounded-full object-cover"
-                />
-              ) : (
-                <div className="h-9 w-9 rounded-full bg-[#303044] flex items-center justify-center text-white font-semibold text-sm">
-                  {initials || "G"}
-                </div>
-              )}
+              <Avatar src={user?.avatar} name={displayName} size="h-9 w-9" />
 
-              <span className="text-sm font-medium text-gray-200 group-hover:text-teal-400 transition max-w-28 truncate">
+              <span className="hidden max-w-28 truncate text-sm font-medium text-gray-200 transition group-hover:text-teal-400 sm:block">
                 {displayName}
               </span>
 

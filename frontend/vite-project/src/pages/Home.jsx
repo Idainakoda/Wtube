@@ -10,7 +10,8 @@ function Home() {
     const [videos, setVideos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [apiUnavailable, setApiUnavailable] = useState(false);
+    const [page, setPage] = useState(1);
+    const [hasMore, setHasMore] = useState(false);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -19,16 +20,19 @@ function Home() {
             try {
                 setLoading(true);
                 setError("");
-                setApiUnavailable(false);
 
                 const result = await getAllVideos({
+                    page: 1,
+                    limit: 12,
+                    sortBy: "createdAt",
+                    sortType: "desc",
                     signal: controller.signal
                 });
 
                 setVideos(result.docs || []);
+                setHasMore(Boolean(result.hasNextPage));
             } catch (err) {
                 if (err.name !== "AbortError") {
-                    setApiUnavailable(true);
                     setError(err.message || "Failed to load videos");
                 }
             } finally {
@@ -43,7 +47,23 @@ function Home() {
         return () => controller.abort();
     }, []);
 
-    if (loading) {
+    const loadMore = async () => {
+        const nextPage = page + 1;
+        setLoading(true);
+        setError("");
+        try {
+            const result = await getAllVideos({ page: nextPage, limit: 12 });
+            setVideos((current) => [...current, ...(result.docs || [])]);
+            setHasMore(Boolean(result.hasNextPage));
+            setPage(nextPage);
+        } catch (err) {
+            setError(err.message || "Failed to load more videos");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading && videos.length === 0) {
         return (
             <div className="flex min-h-[50vh] items-center justify-center">
                 <p className="text-gray-400">Loading videos...</p>
@@ -89,6 +109,7 @@ function Home() {
 
     return (
         <div className="space-y-10">
+            {error && <p role="alert" className="rounded-lg bg-red-950/50 p-3 text-sm text-red-300">{error}</p>}
             <FeaturedBanner video={featuredVideo} />
 
             <section>
@@ -101,6 +122,13 @@ function Home() {
                         <VideoCard key={video._id} video={video} />
                     ))}
                 </div>
+                {hasMore && (
+                    <div className="mt-8 text-center">
+                        <button type="button" onClick={loadMore} disabled={loading} className="rounded-lg bg-slate-800 px-5 py-3 font-semibold hover:bg-slate-700 disabled:opacity-50">
+                            {loading ? "Loading…" : "Load more videos"}
+                        </button>
+                    </div>
+                )}
             </section>
         </div>
     );

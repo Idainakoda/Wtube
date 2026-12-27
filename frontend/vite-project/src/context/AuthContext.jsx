@@ -13,7 +13,6 @@ import {
   registerUser as registerApi,
   logoutUser as logoutApi,
   getCurrentUser,
-  refreshAccessToken,
 } from "../api/authApi";
 
 export const AuthContext = createContext(null);
@@ -49,18 +48,7 @@ export const AuthProvider = ({ children }) => {
 
     const restoreSession = async () => {
       try {
-        let currentUser;
-
-        try {
-          currentUser = await getCurrentUser();
-        } catch (error) {
-          if (error.status !== 401) {
-            throw error;
-          }
-
-          await refreshAccessToken();
-          currentUser = await getCurrentUser();
-        }
+        const currentUser = await getCurrentUser();
 
         if (isMounted) {
           setUser(currentUser);
@@ -123,6 +111,10 @@ export const AuthProvider = ({ children }) => {
     pendingAction.current = null;
   }, []);
 
+  const updateUser = useCallback((nextUser) => {
+    setUser(nextUser);
+  }, []);
+
   // Open authentication popup.
   const openAuthPrompt = useCallback((mode = "login") => {
     setAuthMode(mode);
@@ -162,6 +154,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    updateUser,
 
     isAuthPromptOpen,
     authMode,
@@ -175,6 +168,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    updateUser,
     isAuthPromptOpen,
     authMode,
     openAuthPrompt,

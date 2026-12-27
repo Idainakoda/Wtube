@@ -1,29 +1,13 @@
+import { apiFetch, handleResponse } from "./apiUtils";
+
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
 if (!API_URL) {
   throw new Error("VITE_API_BASE_URL is not configured");
 }
 
-const handleResponse = async (response, fallbackMessage) => {
-  let result;
-
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error(fallbackMessage);
-  }
-
-  if (!response.ok) {
-    const error = new Error(result.message || fallbackMessage);
-    error.status = response.status;
-    throw error;
-  }
-
-  return result.data;
-};
-
 export const registerUser = async (formData) => {
-  const response = await fetch(`${API_URL}/users/register`, {
+  const response = await apiFetch("/users/register", {
     method: "POST",
     credentials: "include",
     body: formData,
@@ -33,7 +17,7 @@ export const registerUser = async (formData) => {
 };
 
 export const loginUser = async (credentials) => {
-  const response = await fetch(`${API_URL}/users/login`, {
+  const response = await apiFetch("/users/login", {
     method: "POST",
     credentials: "include",
     headers: {
@@ -46,7 +30,7 @@ export const loginUser = async (credentials) => {
 };
 
 export const logoutUser = async () => {
-  const response = await fetch(`${API_URL}/users/logout`, {
+  const response = await apiFetch("/users/logout", {
     method: "POST",
     credentials: "include",
   });
@@ -55,7 +39,7 @@ export const logoutUser = async () => {
 };
 
 export const getCurrentUser = async () => {
-  const response = await fetch(`${API_URL}/users/current-user`, {
+  const response = await apiFetch("/users/current-user", {
     method: "GET",
     credentials: "include",
   });
@@ -64,10 +48,7 @@ export const getCurrentUser = async () => {
 };
 
 export const refreshAccessToken = async () => {
-  const response = await fetch(`${API_URL}/users/refresh-token`, {
-    method: "POST",
-    credentials: "include",
-  });
+  const response = await apiFetch("/users/refresh-token", { method: "POST" });
 
   return handleResponse(response, "Unable to refresh session");
 };

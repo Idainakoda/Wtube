@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import Avatar from "./common/Avatar";
+import ImageWithFallback from "./common/ImageWithFallback";
 
 function formatDuration(seconds = 0) {
     if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -46,10 +48,12 @@ function VideoCard({ video }) {
     const avatar = video.owner?.avatar;
 
     return (
-        <Link to={`/watch/${video._id}`} className="group min-w-0">
+        <article className="group min-w-0">
+            <Link to={`/watch/${video._id}`} aria-label={`Watch ${video.title}`}>
             <div className="relative aspect-video overflow-hidden rounded-xl bg-[#252536]">
-                <img
+                <ImageWithFallback
                     src={video.thumbnail}
+                    fallbackSrc={import.meta.env.VITE_DEFAULT_AVATAR}
                     alt={video.title}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
@@ -70,34 +74,18 @@ function VideoCard({ video }) {
                     </div>
                 )}
             </div>
+            </Link>
 
             <div className="mt-3 flex gap-3">
                  
-                    <img
-                        src={avatar || import.meta.env.VITE_DEFAULT_AVATAR}
-                        alt={channelName}
-                        loading="lazy"
-                        className="h-9 w-9 shrink-0 rounded-full object-cover"
-                        onError={(event) => {
-                            const fallback = import.meta.env.VITE_DEFAULT_AVATAR;
-
-                            if (
-                                event.currentTarget.dataset.fallbackApplied !== "true"
-                            ) {
-                                event.currentTarget.dataset.fallbackApplied = "true";
-                                event.currentTarget.src = fallback;
-                            }
-                        }}
-                    />
+                    {video.owner?.username ? <Link to={`/channel/${encodeURIComponent(video.owner.username)}`} aria-label={`${channelName} channel`}><Avatar src={avatar} name={channelName} size="h-9 w-9 shrink-0" /></Link> : <Avatar src={avatar} name={channelName} size="h-9 w-9 shrink-0" />}
 
                 <div className="min-w-0">
-                    <h3 className="line-clamp-2 text-sm font-semibold text-white transition group-hover:text-teal-400">
-                        {video.title}
-                    </h3>
+                    <Link to={`/watch/${video._id}`} className="line-clamp-2 text-sm font-semibold text-white transition group-hover:text-teal-400">{video.title}</Link>
 
-                    <p className="mt-1 text-xs text-gray-400">
-                        {channelName}
-                    </p>
+                    {video.owner?.username ? (
+                        <Link to={`/channel/${encodeURIComponent(video.owner.username)}`} onClick={(event) => event.stopPropagation()} className="mt-1 block text-xs text-gray-400 hover:text-teal-400">{channelName}</Link>
+                    ) : <p className="mt-1 text-xs text-gray-400">{channelName}</p>}
 
                     <p className="mt-1 text-xs text-gray-500">
                         {formatViews(video.views)} views
@@ -105,7 +93,7 @@ function VideoCard({ video }) {
                     </p>
                 </div>
             </div>
-        </Link>
+        </article>
     );
 }
 

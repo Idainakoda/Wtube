@@ -4,20 +4,11 @@ import { uploadOncloudinary, deletefromCloudinary } from "../utils/clodinary.js"
 import { apiRes } from "../utils/apiResponse.js";
 import mongoose, { isValidObjectId } from "mongoose";
 import { Video } from "../models/video.model.js";
+import { User } from "../models/user.model.js";
+import { Like } from "../models/like.model.js";
+import { Comment } from "../models/comment.model.js";
+import { Playlist } from "../models/playlist.model.js";
 
-
-const allowedSortFields = [
-    "createdAt",
-    "views",
-    "duration",
-    "title"
-];
-
-const safeSortBy = (sortBy) => {
-    return allowedSortFields.includes(sortBy)
-        ? sortBy
-        : "createdAt";
-};
 
 const getVideoLikeStats = (currentUserId) => ({
     $lookup: {
@@ -79,21 +70,21 @@ const getAllVideos = asyncHandler(async (req, res) => {
     const currentPage = Math.max(1, Number(page) || 1);
     const pageLimit = Math.min(50, Math.max(1, Number(limit) || 12));
 
-    const matchStage = {
-        isPublished: true
-    };
+    const ownerViewingOwnVideos = req.query.includeUnpublished === "true" && userId && req.user?._id && String(userId) === String(req.user._id);
+    const matchStage = ownerViewingOwnVideos ? {} : { isPublished: true };
 
     if (query?.trim()) {
+        const safeQuery = query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         matchStage.$or = [
             {
                 title: {
-                    $regex: query.trim(),
+                    $regex: safeQuery,
                     $options: "i"
                 }
             },
             {
                 description: {
-                    $regex: query.trim(),
+                    $regex: safeQuery,
                     $options: "i"
                 }
             }
@@ -153,6 +144,7 @@ const getAllVideos = asyncHandler(async (req, res) => {
                 thumbnail: 1,
                 duration: 1,
                 views: 1,
+                isPublished: 1,
                 createdAt: 1,
                 likesCount: 1,
                 isLiked: 1,
@@ -194,6 +186,10 @@ const publishAVideo = asyncHandler(async (req, res) => {
 
     const { title, description } = req.body
 
+    if (!title?.trim() || !description?.trim()) {
+        throw new apiErrors(400, "Title and description are required");
+    }
+
     const videoLocalPath = req.files?.videoFile?.[0].path;
     const thumbnailLocalPath = req.files?.thumbnail?.[0]?.path;
 
@@ -205,15 +201,17 @@ const publishAVideo = asyncHandler(async (req, res) => {
     const thumbnailUpload = await uploadOncloudinary(thumbnailLocalPath);
 
     if (!videoUpload) {
+        if (thumbnailUpload?.url) await deletefromCloudinary(thumbnailUpload.url, "image");
         throw new apiErrors(400, "Video upload unsuccessful")
     }
     if (!thumbnailUpload) {
+        if (videoUpload?.url) await deletefromCloudinary(videoUpload.url, "video");
         throw new apiErrors(400, "Thumbnail upload unsuccessful")
     }
 
     const video = await Video.create({
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         videoFile: videoUpload.url,
         thumbnail: thumbnailUpload.url,
         duration: videoUpload.duration,
@@ -230,6 +228,21 @@ const publishAVideo = asyncHandler(async (req, res) => {
 
 const getVideoById = asyncHandler(async (req, res) => {
     const { videoId } = req.params
+
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new apiErrors(400, "Invalid video ID");
+    }
+
+    const existingVideo = await Video.findById(videoId).select("owner isPublished");
+    if (!existingVideo) throw new apiErrors(404, "Video not found");
+    const isOwner = req.user?._id && String(existingVideo.owner) === String(req.user._id);
+    if (!existingVideo.isPublished && !isOwner) throw new apiErrors(404, "Video not found");
+
+    await Video.findByIdAndUpdate(videoId, { $inc: { views: 1 } });
+    if (req.user?._id) {
+        await User.findByIdAndUpdate(req.user._id, { $pull: { watchHistory: videoId } });
+        await User.findByIdAndUpdate(req.user._id, { $push: { watchHistory: { $each: [videoId], $position: 0, $slice: 100 } } });
+    }
 
     const video = await Video.aggregate(
         [{
@@ -281,6 +294,8 @@ const getVideoById = asyncHandler(async (req, res) => {
                 description: 1,
                 thumbnail: 1,
                 duration: 1,
+                views: 1,
+                createdAt: 1,
                 likesCount: 1,
                 isLiked: 1,
                 owner: {
@@ -308,6 +323,10 @@ const updateVideo = asyncHandler(async (req, res) => {
 
     const { videoId } = req.params;
     const { title, description } = req.body;
+
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new apiErrors(400, "Invalid video ID");
+    }
 
     // 1. Find the video
     const video = await Video.findById(videoId);
@@ -345,6 +364,7 @@ const updateVideo = asyncHandler(async (req, res) => {
     // 4. Upload thumbnail only if provided
     const thumbnailLocalPath = req.file?.path;
 
+    let oldThumbnail;
     if (thumbnailLocalPath) {
 
         const thumbnailUpload = await uploadOncloudinary(
@@ -358,6 +378,7 @@ const updateVideo = asyncHandler(async (req, res) => {
             );
         }
 
+        oldThumbnail = video.thumbnail;
         updateFields.thumbnail = thumbnailUpload.url;
     }
 
@@ -381,6 +402,8 @@ const updateVideo = asyncHandler(async (req, res) => {
         }
     );
 
+    if (oldThumbnail) await deletefromCloudinary(oldThumbnail, "image");
+
     return res.status(200).json(
         new apiRes(
             200,
@@ -394,6 +417,10 @@ const updateVideo = asyncHandler(async (req, res) => {
 const deleteVideo = asyncHandler(async (req, res) => {
     const { videoId } = req.params
 
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new apiErrors(400, "Invalid video ID");
+    }
+
     const video = await Video.findById(videoId)
 
     if (!video) {
@@ -404,7 +431,18 @@ const deleteVideo = asyncHandler(async (req, res) => {
         throw new apiErrors(403, "You are not allowded to delete the video")
     }
 
-    await deletefromCloudinary(video.videoFile)
+    await Promise.all([
+        deletefromCloudinary(video.videoFile, "video"),
+        deletefromCloudinary(video.thumbnail, "image"),
+    ]);
+
+    const comments = await Comment.find({ video: videoId }).select("_id");
+    const commentIds = comments.map((comment) => comment._id);
+    await Promise.all([
+        Like.deleteMany({ $or: [{ video: videoId }, { comment: { $in: commentIds } }] }),
+        Comment.deleteMany({ video: videoId }),
+        Playlist.updateMany({ videos: videoId }, { $pull: { videos: videoId } }),
+    ]);
 
     await Video.findByIdAndDelete(videoId)
 
@@ -421,6 +459,10 @@ const deleteVideo = asyncHandler(async (req, res) => {
 
 const togglepublishStatus = asyncHandler(async (req, res) => {
     const { videoId } = req.params
+
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new apiErrors(400, "Invalid video ID");
+    }
 
     const video = await Video.findById(videoId)
 

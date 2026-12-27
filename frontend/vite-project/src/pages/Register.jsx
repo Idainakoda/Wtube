@@ -82,11 +82,12 @@ function Register({ onSwitchToLogin, onSuccess, isModal = false }) {
           { name: "password", label: "Password", type: "password" },
         ].map((field) => (
           <div key={field.name}>
-            <label className="block text-sm mb-2">
+            <label htmlFor={`register-${field.name}`} className="block text-sm mb-2">
               {field.label}
             </label>
 
             <input
+              id={`register-${field.name}`}
               type={field.type}
               name={field.name}
               value={formData[field.name]}
@@ -104,11 +105,12 @@ function Register({ onSwitchToLogin, onSuccess, isModal = false }) {
         ))}
 
         <div>
-          <label className="block text-sm mb-2">
+          <label htmlFor="register-avatar" className="block text-sm mb-2">
             Profile Picture (Optional)
           </label>
 
           <input
+            id="register-avatar"
             type="file"
             accept="image/*"
             onChange={(e) => setAvatar(e.target.files?.[0] || null)}

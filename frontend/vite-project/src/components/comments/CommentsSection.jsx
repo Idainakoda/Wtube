@@ -9,6 +9,7 @@ import {
   toggleCommentLike,
 } from "../../api/commentApi";
 import { useAuth } from "../../context/useAuth";
+import Avatar from "../common/Avatar";
 
 const CommentsSection = ({ videoId }) => {
   const { user, isLoading: authLoading, requireAuth } = useAuth();
@@ -157,14 +158,11 @@ const CommentsSection = ({ videoId }) => {
 
       {/* Add comment */}
       <div className="mt-5 flex gap-3">
-        <img
-          src={user?.avatar || import.meta.env.VITE_DEFAULT_AVATAR}
-          alt=""
-          className="h-10 w-10 shrink-0 rounded-full object-cover"
-        />
+        <Avatar src={user?.avatar} name={user?.fullName || user?.username || "User"} size="h-10 w-10 shrink-0" />
 
         <div className="min-w-0 flex-1">
           <textarea
+            aria-label="Write a comment"
             value={content}
             onChange={(event) => setContent(event.target.value)}
             onKeyDown={(event) => {
@@ -222,14 +220,7 @@ const CommentsSection = ({ videoId }) => {
 
           return (
             <article key={comment._id} className="flex gap-3">
-              <img
-                src={
-                  comment.owner?.avatar ||
-                  import.meta.env.VITE_DEFAULT_AVATAR
-                }
-                alt=""
-                className="h-10 w-10 shrink-0 rounded-full object-cover"
-              />
+              <Avatar src={comment.owner?.avatar} name={comment.owner?.fullName || comment.owner?.username || "User"} size="h-10 w-10 shrink-0" />
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

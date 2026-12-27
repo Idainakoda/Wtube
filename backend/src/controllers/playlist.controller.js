@@ -33,6 +33,10 @@ const getUserPlaylists = asyncHandler(async (req, res) => {
         throw new apiErrors(400, "Invalid user ID");
     }
 
+    if (String(userId) !== String(req.user._id)) {
+        throw new apiErrors(403, "You cannot view another user's playlists");
+    }
+
     const playlists = await Playlist.find({ owner: userId });
 
     return res.status(200).json(
@@ -60,6 +64,10 @@ const getPlaylistById = asyncHandler(async (req, res) => {
 
     if (!playlist) {
         throw new apiErrors(404, "Playlist not found");
+    }
+
+    if (String(playlist.owner?._id || playlist.owner) !== String(req.user._id)) {
+        throw new apiErrors(403, "You cannot view this playlist");
     }
 
     return res.status(200).json(

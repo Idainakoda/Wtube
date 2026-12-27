@@ -4,7 +4,6 @@ import {
   Share2,
   ListPlus,
   Bell,
-  Clock,
 } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,10 +21,9 @@ import {
 import { toggleVideoLike } from "../api/likeApi";
 import CommentsSection from "../components/comments/CommentsSection";
 import SaveVideoModal from "../components/video/SaveVideoModal";
+import Avatar from "../components/common/Avatar";
 
 import demoVideo from "../temp/tempVideo";
-
-const DEFAULT_AVATAR = import.meta.env.VITE_DEFAULT_AVATAR;
 
 const formatDuration = (seconds) => {
   if (!Number.isFinite(Number(seconds))) return "";
@@ -477,16 +475,7 @@ const Watch = () => {
                 <div className="flex flex-wrap items-center gap-3">
 
                   <Link to={`/channel/${video.owner?.username}`}>
-                    <img
-                      src={video.owner?.avatar || DEFAULT_AVATAR}
-                      alt={video.owner?.fullName || "Creator"}
-                      className="h-11 w-11 rounded-full object-cover"
-                      onError={(event) => {
-                        if (DEFAULT_AVATAR) {
-                          event.currentTarget.src = DEFAULT_AVATAR;
-                        }
-                      }}
-                    />
+                    <Avatar src={video.owner?.avatar} name={video.owner?.fullName || "Creator"} size="h-11 w-11" />
                   </Link>
 
                   <div>
