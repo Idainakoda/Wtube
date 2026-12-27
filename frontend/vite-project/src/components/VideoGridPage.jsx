@@ -42,13 +42,13 @@ export default function VideoGridPage({ title, sortBy = "createdAt", sortType = 
     finally { setLoading(false); }
   };
 
-  return <section>
+  return <section className="wtube-page">
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div><h1 className="text-2xl font-bold">{query ? `Results for “${query}”` : title}</h1><p className="mt-1 text-sm text-slate-400">Discover videos from WTUBE creators.</p></div>
-      {allowSort && <label className="text-sm text-slate-300">Sort by <select value={selectedSort} onChange={(event) => { const next = new URLSearchParams(params); next.set("sortBy", event.target.value); setParams(next); }} className="ml-2 rounded-lg border border-white/10 bg-slate-900 px-3 py-2 text-white"><option value="createdAt">Newest</option><option value="views">Most viewed</option><option value="title">Title</option><option value="duration">Duration</option></select></label>}
+      <div><p className="mb-2 text-xs font-bold uppercase tracking-[0.22em] text-teal-300/80">WTUBE · Discover</p><h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{query ? `Results for “${query}”` : title}</h1><p className="mt-2 text-sm text-slate-400">Find something worth watching.</p></div>
+      {allowSort && <label className="text-sm font-medium text-slate-300">Sort by <select value={selectedSort} onChange={(event) => { const next = new URLSearchParams(params); next.set("sortBy", event.target.value); setParams(next); }} className="ml-2 rounded-xl border border-white/10 bg-slate-900/90 px-3 py-2.5 text-white shadow-lg transition hover:border-teal-300/30"><option value="createdAt">Newest</option><option value="views">Most viewed</option><option value="title">Title</option><option value="duration">Duration</option></select></label>}
     </div>
-    {error && <p role="alert" className="mb-4 rounded-lg bg-red-950/50 p-3 text-sm text-red-300">{error}</p>}
-    {loading && videos.length === 0 ? <p className="py-12 text-center text-slate-400">Loading videos…</p> : videos.length === 0 ? <p className="py-12 text-center text-slate-400">No videos found.</p> : <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">{videos.map((video) => <VideoCard key={video._id} video={video} />)}</div>}
-    {hasMore && <div className="mt-8 text-center"><button onClick={loadMore} disabled={loading} className="rounded-lg bg-slate-800 px-5 py-3 font-semibold hover:bg-slate-700 disabled:opacity-50">{loading ? "Loading…" : "Load more"}</button></div>}
+    {error && <p role="alert" className="mb-4 rounded-xl border border-rose-400/15 bg-rose-950/30 p-4 text-sm text-rose-200">{error}</p>}
+    {loading && videos.length === 0 ? <div className="wtube-surface rounded-2xl py-14 text-center text-slate-400">Loading videos…</div> : videos.length === 0 ? <div className="wtube-surface rounded-2xl py-14 text-center text-slate-400">No videos found.</div> : <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">{videos.map((video) => <VideoCard key={video._id} video={video} />)}</div>}
+    {hasMore && <div className="mt-9 text-center"><button onClick={loadMore} disabled={loading} className="wtube-button rounded-xl border border-teal-200/15 bg-white/[0.06] px-6 py-3 font-semibold text-teal-100 hover:bg-teal-300/10 disabled:opacity-50">{loading ? "Loading…" : "Load more"}</button></div>}
   </section>;
 }

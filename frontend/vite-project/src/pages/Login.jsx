@@ -42,7 +42,7 @@ function Login({ onSwitchToRegister, onSuccess, isModal = false }) {
   };
 
   return (
-    <div className="w-full text-white">
+    <div className={`w-full text-white ${isModal ? "" : "wtube-page mx-auto mt-[8vh] max-w-md rounded-[1.5rem] border border-white/10 bg-slate-900/75 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.38)] backdrop-blur-xl sm:p-8"}`}>
       <h2 className="text-2xl font-bold text-center mb-2">
         Welcome back
       </h2>
@@ -97,7 +97,7 @@ function Login({ onSwitchToRegister, onSuccess, isModal = false }) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg py-3 font-semibold"
+          className="wtube-button w-full rounded-xl bg-gradient-to-r from-teal-300 via-cyan-300 to-sky-300 py-3 font-bold text-slate-950 shadow-[0_8px_28px_rgba(45,212,191,0.15)] hover:brightness-110 disabled:opacity-60"
         >
           {isSubmitting ? "Signing in..." : "Login"}
         </button>

@@ -87,7 +87,7 @@ function Home() {
                     <p className="mt-2 text-sm text-gray-400">{error}</p>
                     <button
                         onClick={() => window.location.reload()}
-                        className="mt-4 rounded-lg bg-teal-400 px-5 py-2 text-black"
+                        className="wtube-button mt-4 rounded-xl bg-gradient-to-r from-teal-300 to-cyan-300 px-5 py-2.5 font-bold text-slate-950"
                     >
                         Try Again
                     </button>
@@ -108,12 +108,13 @@ function Home() {
     }
 
     return (
-        <div className="space-y-10">
+        <div className="wtube-page space-y-10">
             {error && <p role="alert" className="rounded-lg bg-red-950/50 p-3 text-sm text-red-300">{error}</p>}
             <FeaturedBanner video={featuredVideo} />
 
             <section>
-                <h2 className="mb-5 text-xl font-bold text-white">
+                <h2 className="mb-5 flex items-center gap-3 text-xl font-bold text-white">
+                    <span className="h-6 w-1 rounded-full bg-gradient-to-b from-teal-300 to-blue-400" />
                     Latest on Wtube
                 </h2>
 
@@ -124,7 +125,7 @@ function Home() {
                 </div>
                 {hasMore && (
                     <div className="mt-8 text-center">
-                        <button type="button" onClick={loadMore} disabled={loading} className="rounded-lg bg-slate-800 px-5 py-3 font-semibold hover:bg-slate-700 disabled:opacity-50">
+                        <button type="button" onClick={loadMore} disabled={loading} className="wtube-button rounded-xl border border-white/10 bg-white/[0.06] px-5 py-3 font-semibold text-teal-100 hover:bg-white/10 disabled:opacity-50">
                             {loading ? "Loading…" : "Load more videos"}
                         </button>
                     </div>

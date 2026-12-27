@@ -42,9 +42,9 @@ function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 flex h-[68px] items-center justify-between gap-2 border-b border-white/[0.08] bg-[#191922] px-3 sm:gap-4 sm:px-6">
+    <header className="sticky top-0 z-50 flex h-[68px] items-center justify-between gap-2 border-b border-white/[0.08] bg-[#11111b]/90 px-3 shadow-[0_8px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl sm:gap-4 sm:px-6">
       <button type="button" onClick={() => navigate("/")} className="flex min-w-0 items-center gap-2 text-left sm:min-w-[180px]">
-        <div className="h-8 w-8 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-300 via-cyan-400 to-blue-600 shadow-[0_0_22px_rgba(45,212,191,0.22)] transition-transform duration-300 hover:rotate-[-6deg] hover:scale-110">
           <span className="text-white text-sm">▶</span>
         </div>
 
@@ -53,8 +53,8 @@ function Navbar() {
         </h1>
       </button>
 
-      <form onSubmit={submitSearch} className="flex items-center gap-3 bg-[#24242F] rounded-xl px-4 py-2.5 w-full max-w-[440px] border border-white/[0.06] focus-within:border-teal-400/50 transition">
-        <Search size={19} className="text-gray-400 shrink-0" />
+      <form onSubmit={submitSearch} className="flex w-full max-w-[480px] items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.045] px-4 py-2.5 shadow-inner transition duration-300 focus-within:border-teal-300/40 focus-within:bg-white/[0.07] focus-within:shadow-[0_0_24px_rgba(45,212,191,0.08)]">
+        <Search size={19} className="shrink-0 text-teal-200/70" />
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -76,7 +76,7 @@ function Navbar() {
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="flex items-center gap-2.5 group"
+              className="group flex items-center gap-2.5 rounded-full border border-white/5 bg-white/[0.035] py-1 pl-1 pr-2 transition hover:border-teal-300/20 hover:bg-white/[0.065]"
               aria-expanded={menuOpen}
             >
               <Avatar src={user?.avatar} name={displayName} size="h-9 w-9" />
@@ -89,14 +89,14 @@ function Navbar() {
             </button>
 
             {menuOpen && (
-              <div className="absolute right-0 top-12 z-[60] w-48 rounded-xl border border-white/10 bg-[#20202D] p-2 shadow-xl">
+              <div className="wtube-surface absolute right-0 top-12 z-[60] w-48 rounded-2xl p-2 shadow-2xl">
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     navigate("/profile");
                   }}
-                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-gray-200 hover:bg-white/10"
+                  className="wtube-button w-full rounded-xl px-3 py-2.5 text-left text-sm text-gray-200 hover:bg-white/10"
                 >
                   View profile
                 </button>
@@ -104,7 +104,7 @@ function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-red-500/10"
+                  className="wtube-button w-full rounded-xl px-3 py-2.5 text-left text-sm text-red-300 hover:bg-red-500/10"
                 >
                   Log out
                 </button>
@@ -122,7 +122,7 @@ function Navbar() {
             <button
               type="button"
               onClick={() => openAuthPrompt("login")}
-              className="text-sm font-medium text-gray-200 hover:text-teal-400"
+              className="wtube-button rounded-lg px-2 py-2 text-sm font-medium text-gray-200 hover:text-teal-300"
             >
               Login
             </button>
@@ -130,7 +130,7 @@ function Navbar() {
             <button
               type="button"
               onClick={() => openAuthPrompt("register")}
-              className="rounded-lg bg-teal-400 px-4 py-2 text-sm font-semibold text-[#11111B] hover:bg-teal-300"
+              className="wtube-button rounded-lg bg-gradient-to-r from-teal-300 to-cyan-300 px-4 py-2 text-sm font-bold text-[#071312] shadow-[0_6px_24px_rgba(45,212,191,0.14)] hover:from-teal-200 hover:to-cyan-200"
             >
               Sign up
             </button>

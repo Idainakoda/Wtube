@@ -113,7 +113,7 @@ const SaveVideoModal = ({ videoId, userId, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#05060a]/75 p-4 backdrop-blur-md"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -122,7 +122,7 @@ const SaveVideoModal = ({ videoId, userId, onClose }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="save-video-title"
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
+        className="wtube-page wtube-surface w-full max-w-md rounded-[1.5rem] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.55)]"
       >
         <div className="flex items-center justify-between">
           <h2 id="save-video-title" className="text-lg font-bold">
@@ -169,7 +169,7 @@ const SaveVideoModal = ({ videoId, userId, onClose }) => {
                 type="button"
                 onClick={() => handleSave(playlist._id)}
                 disabled={Boolean(savingId) || creating}
-                className="flex w-full items-center justify-between rounded-xl bg-slate-800 p-3 text-left transition hover:bg-slate-700 disabled:opacity-50"
+                className="wtube-button flex w-full items-center justify-between rounded-xl border border-white/5 bg-white/[0.045] p-3 text-left hover:border-teal-200/20 hover:bg-white/[0.08] disabled:opacity-50"
               >
                 <span className="flex items-center gap-3">
                   <ListVideo size={19} className="text-cyan-400" />
@@ -198,7 +198,7 @@ const SaveVideoModal = ({ videoId, userId, onClose }) => {
             <button
               type="button"
               onClick={() => setShowCreateForm(true)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 py-3 text-sm font-semibold hover:bg-slate-800"
+              className="wtube-button flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200/15 bg-teal-300/5 py-3 text-sm font-semibold text-teal-100 hover:bg-teal-300/10"
             >
               <Plus size={17} />
               Create new playlist
@@ -218,7 +218,7 @@ const SaveVideoModal = ({ videoId, userId, onClose }) => {
                 <button
                   type="submit"
                   disabled={!name.trim() || creating || Boolean(savingId)}
-                  className="flex-1 rounded-lg bg-cyan-500 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50"
+                  className="wtube-button flex-1 rounded-xl bg-gradient-to-r from-teal-300 to-cyan-300 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-50"
                 >
                   {creating ? "Creating..." : "Create and save"}
                 </button>

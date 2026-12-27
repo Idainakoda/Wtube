@@ -64,8 +64,8 @@ function Sidebar() {
           end={item.path === "/"}
           className={({ isActive }) =>
             `relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${isActive
-              ? "bg-teal-400/10 text-teal-400"
-              : "text-[#A1A1B0] hover:bg-white/[0.04] hover:text-white"
+              ? "bg-gradient-to-r from-teal-300/15 to-cyan-300/5 text-teal-200 shadow-[inset_0_0_0_1px_rgba(45,212,191,0.08)]"
+              : "text-[#A1A1B0] hover:translate-x-0.5 hover:bg-white/[0.055] hover:text-white"
             }`
           }
         >
@@ -96,7 +96,7 @@ function Sidebar() {
   };
 
   return (
-    <aside className="w-[58px] shrink-0 h-[calc(100vh-68px)] bg-[#191922] border-r border-white/[0.08] px-1 py-3 sm:w-[180px] sm:px-2 sm:py-6 md:w-[220px] sticky top-[68px] overflow-y-auto flex flex-col justify-between">
+    <aside className="sticky top-[68px] flex h-[calc(100vh-68px)] w-[58px] shrink-0 flex-col justify-between overflow-y-auto border-r border-white/[0.07] bg-[#101019]/85 px-1 py-3 shadow-[8px_0_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:w-[180px] sm:px-2 sm:py-6 md:w-[220px]">
       <div className="space-y-7">
         <div>
           <p className="hidden text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider sm:block">

@@ -351,14 +351,14 @@ const Watch = () => {
     String(user._id) === String(video.owner._id);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="wtube-page min-h-screen bg-transparent text-white">
       <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-6 px-4 py-6 xl:grid-cols-[minmax(0,1fr)_360px]">
 
         {/* Main content */}
         <main className="min-w-0">
 
           {/* Video player */}
-          <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
+          <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_22px_70px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.04]">
 
             {loading && (
               <div className="flex h-full items-center justify-center text-white">
@@ -501,9 +501,9 @@ const Watch = () => {
                       !video.owner?._id ||
                       Boolean(isOwnChannel)
                     }
-                    className={`ml-2 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${isSubscribed
-                        ? "bg-slate-700 text-white hover:bg-slate-600"
-                        : "bg-white text-black hover:bg-slate-200"
+                    className={`wtube-button ml-2 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50 ${isSubscribed
+                        ? "border border-white/10 bg-white/[0.07] text-white hover:bg-white/10"
+                        : "bg-gradient-to-r from-teal-300 to-cyan-300 text-slate-950 hover:from-teal-200 hover:to-cyan-200"
                       }`}
                   >
                     <Bell size={15} />
@@ -531,7 +531,7 @@ const Watch = () => {
                     onClick={handleVideoLikeClick}
                     disabled={likeLoading || authLoading}
                     aria-pressed={isLiked}
-                    className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm transition disabled:opacity-50 ${isLiked
+                    className={`wtube-button flex items-center gap-2 rounded-full px-4 py-2 text-sm disabled:opacity-50 ${isLiked
                         ? "bg-cyan-500 text-slate-950"
                         : "bg-slate-800 hover:bg-slate-700"
                       }`}
@@ -553,7 +553,7 @@ const Watch = () => {
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700"
+                    className="wtube-button flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.055] px-4 py-2 text-sm hover:bg-white/10"
                   >
                     <Share2 size={17} />
                     Share
@@ -564,7 +564,7 @@ const Watch = () => {
                     type="button"
                     onClick={handleSaveClick}
                     disabled={authLoading || !video._id}
-                    className="flex items-center gap-2 rounded-full bg-slate-800 px-4 py-2 text-sm transition hover:bg-slate-700 disabled:opacity-50"
+                    className="wtube-button flex items-center gap-2 rounded-full border border-white/5 bg-white/[0.055] px-4 py-2 text-sm hover:bg-white/10 disabled:opacity-50"
                   >
                     <ListPlus size={17} />
                     Save
@@ -576,7 +576,7 @@ const Watch = () => {
 
           {/* Description */}
           {video && (
-            <div className="mt-5 rounded-xl bg-slate-900 p-4">
+            <div className="wtube-surface mt-5 rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap gap-3 text-sm font-semibold">
                 <span>{formatViews(video.views)}</span>
                 <span>{formatDate(video.createdAt)}</span>
@@ -638,7 +638,7 @@ const Watch = () => {
                 <Link
                   key={recommendedVideo._id}
                   to={`/watch/${recommendedVideo._id}`}
-                  className="group w-72 shrink-0 snap-start"
+                className="wtube-card group w-72 shrink-0 snap-start rounded-2xl p-2 pb-3"
                 >
                   {/* Thumbnail */}
                   <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-800 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-cyan-500/20">

@@ -13,5 +13,5 @@ export default function History() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
-  return <section><h1 className="text-2xl font-bold">Watch history</h1>{loading ? <p className="mt-6 text-slate-400">Loading history…</p> : error ? <p role="alert" className="mt-6 text-red-400">{error}</p> : videos.length === 0 ? <p className="mt-8 rounded-xl bg-slate-900 p-6 text-slate-400">Your history is empty. Watching a video will add it here.</p> : <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">{videos.map((video) => <VideoCard key={video._id} video={video} />)}</div>}</section>;
+  return <section className="wtube-page"><p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-teal-300/80">Your library</p><h1 className="text-3xl font-extrabold tracking-tight">Watch history</h1>{loading ? <p className="mt-6 text-slate-400">Loading history…</p> : error ? <p role="alert" className="mt-6 text-red-300">{error}</p> : videos.length === 0 ? <p className="wtube-surface mt-8 rounded-2xl p-6 text-slate-400">Your history is empty. Watching a video will add it here.</p> : <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">{videos.map((video) => <VideoCard key={video._id} video={video} />)}</div>}</section>;
 }

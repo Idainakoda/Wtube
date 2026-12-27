@@ -48,9 +48,9 @@ function VideoCard({ video }) {
     const avatar = video.owner?.avatar;
 
     return (
-        <article className="group min-w-0">
+        <article className="wtube-card group min-w-0 rounded-2xl p-2 pb-3">
             <Link to={`/watch/${video._id}`} aria-label={`Watch ${video.title}`}>
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-[#252536]">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-[#252536] ring-1 ring-white/5">
                 <ImageWithFallback
                     src={video.thumbnail}
                     fallbackSrc={import.meta.env.VITE_DEFAULT_AVATAR}
@@ -76,7 +76,7 @@ function VideoCard({ video }) {
             </div>
             </Link>
 
-            <div className="mt-3 flex gap-3">
+            <div className="mt-3 flex gap-3 px-1">
                  
                     {video.owner?.username ? <Link to={`/channel/${encodeURIComponent(video.owner.username)}`} aria-label={`${channelName} channel`}><Avatar src={avatar} name={channelName} size="h-9 w-9 shrink-0" /></Link> : <Avatar src={avatar} name={channelName} size="h-9 w-9 shrink-0" />}
 

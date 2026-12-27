@@ -146,7 +146,7 @@ const CommentsSection = ({ videoId }) => {
   };
 
   return (
-    <section className="mt-7">
+    <section className="mt-7 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">
           Comments
@@ -186,7 +186,7 @@ const CommentsSection = ({ videoId }) => {
               type="button"
               onClick={handleAddClick}
               disabled={!content.trim() || submitting || authLoading}
-              className="flex items-center gap-2 rounded-full bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="wtube-button flex items-center gap-2 rounded-full bg-gradient-to-r from-teal-300 to-cyan-300 px-4 py-2 text-sm font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send size={14} />
               {submitting ? "Posting..." : "Comment"}
@@ -219,7 +219,7 @@ const CommentsSection = ({ videoId }) => {
             String(user._id) === String(comment.owner?._id);
 
           return (
-            <article key={comment._id} className="flex gap-3">
+            <article key={comment._id} className="group/comment flex gap-3 rounded-xl border border-transparent p-2 transition hover:border-white/[0.05] hover:bg-white/[0.02]">
               <Avatar src={comment.owner?.avatar} name={comment.owner?.fullName || comment.owner?.username || "User"} size="h-10 w-10 shrink-0" />
 
               <div className="min-w-0 flex-1">
@@ -250,7 +250,7 @@ const CommentsSection = ({ videoId }) => {
                       <button
                         type="button"
                         onClick={() => handleEdit(comment._id)}
-                        className="rounded-full bg-cyan-500 px-3 py-1 text-xs font-semibold text-slate-950"
+                        className="wtube-button rounded-full bg-gradient-to-r from-teal-300 to-cyan-300 px-3 py-1 text-xs font-bold text-slate-950"
                       >
                         Save
                       </button>
@@ -319,7 +319,7 @@ const CommentsSection = ({ videoId }) => {
           type="button"
           onClick={() => loadComments(page + 1)}
           disabled={loading}
-          className="mt-6 rounded-full bg-slate-800 px-4 py-2 text-sm font-semibold hover:bg-slate-700 disabled:opacity-50"
+          className="wtube-button mt-6 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 text-sm font-semibold hover:bg-white/10 disabled:opacity-50"
         >
           {loading ? "Loading..." : "Load more comments"}
         </button>

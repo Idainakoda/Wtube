@@ -28,7 +28,7 @@ function AuthPrompt() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4 py-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#05060a]/75 px-4 py-6 backdrop-blur-md"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeAuthPrompt();
       }}
@@ -37,7 +37,7 @@ function AuthPrompt() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-prompt-title"
-        className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#181818] p-6 sm:p-8 shadow-2xl"
+        className="wtube-page wtube-surface relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[1.6rem] p-6 shadow-[0_30px_100px_rgba(0,0,0,0.55)] sm:p-8"
       >
         <button
           type="button"

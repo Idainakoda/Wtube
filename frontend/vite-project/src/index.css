@@ -1,8 +1,163 @@
 @import "tailwindcss";
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    color: #f8fafc;
+    background:
+      radial-gradient(ellipse at 12% -10%, rgba(20, 184, 166, 0.12), transparent 34rem),
+      radial-gradient(ellipse at 100% 30%, rgba(59, 130, 246, 0.08), transparent 32rem),
+      #0b0b13;
+  }
+
+  ::selection {
+    color: #041313;
+    background: #5eead4;
+  }
+
   :focus-visible {
     outline: 2px solid #2dd4bf;
     outline-offset: 2px;
+  }
+}
+
+@keyframes wtube-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes wtube-glow {
+  0%, 100% { box-shadow: 0 0 0 rgba(45, 212, 191, 0); }
+  50% { box-shadow: 0 0 30px rgba(45, 212, 191, 0.14); }
+}
+
+.wtube-page {
+  animation: wtube-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.wtube-surface {
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: linear-gradient(145deg, rgba(30, 32, 45, 0.92), rgba(17, 18, 29, 0.92));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22), inset 0 1px rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(16px);
+}
+
+.wtube-card {
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  background: linear-gradient(145deg, rgba(31, 33, 47, 0.84), rgba(17, 18, 28, 0.9));
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease, background 220ms ease;
+}
+
+.wtube-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(45, 212, 191, 0.28);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.27), 0 0 24px rgba(45, 212, 191, 0.07);
+}
+
+.wtube-button {
+  transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.wtube-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(45, 212, 191, 0.13);
+}
+
+.wtube-accent-text {
+  color: transparent;
+  background: linear-gradient(100deg, #5eead4 0%, #67e8f9 48%, #a5b4fc 100%);
+  background-clip: text;
+}
+
+.wtube-glow {
+  animation: wtube-glow 5s ease-in-out infinite;
+}
+
+main > * {
+  animation: wtube-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+main button:not(:disabled),
+main a,
+header button,
+aside a,
+.auth-input {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+main button:not(:disabled):hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+header button:hover,
+aside a:hover {
+  filter: brightness(1.08);
+}
+
+main h1,
+main h2 {
+  letter-spacing: -0.025em;
+}
+
+main h1 {
+  text-wrap: balance;
+}
+
+main img {
+  transition: filter 220ms ease;
+}
+
+main img:hover {
+  filter: saturate(1.04);
+}
+
+main form[class*="rounded-2xl"],
+main header[class*="rounded-2xl"],
+main div[class*="rounded-2xl"][class*="bg-slate-900"],
+main p[class*="rounded-xl"][class*="bg-slate-900"] {
+  border-color: rgba(255, 255, 255, 0.085);
+  background-image: linear-gradient(145deg, rgba(31, 33, 47, 0.86), rgba(15, 16, 26, 0.92));
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.18), inset 0 1px rgba(255, 255, 255, 0.03);
+}
+
+main select {
+  accent-color: #2dd4bf;
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  border: 1px solid rgba(94, 234, 212, 0.18);
+  border-radius: 0.65rem;
+  background: rgba(45, 212, 191, 0.1);
+  color: #99f6e4;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+input[type="file"]::file-selector-button:hover {
+  background: rgba(45, 212, 191, 0.18);
+}
+
+main button[class*="bg-cyan-400"],
+main button[class*="bg-cyan-500"],
+main button[class*="bg-teal-400"] {
+  background-image: linear-gradient(105deg, #5eead4, #67e8f9);
+  color: #071312;
+  font-weight: 700;
+  box-shadow: 0 7px 22px rgba(45, 212, 191, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 @utility scrollbar-hide {
@@ -13,6 +168,6 @@
 }
 @layer components {
   .auth-input {
-    @apply w-full bg-[#242424] border border-white/10 rounded-lg px-4 py-3 outline-none focus:border-red-500;
+    @apply w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 outline-none transition duration-200 placeholder:text-slate-500 focus:border-teal-300/70 focus:bg-slate-950 focus:ring-4 focus:ring-teal-300/10;
   }
 }
