@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Search, ChevronDown } from "lucide-react";
+import { Search, ChevronDown, Play } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import Avatar from "./common/Avatar";
@@ -43,14 +43,18 @@ function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 flex h-[68px] items-center justify-between gap-2 border-b border-white/[0.08] bg-[#11111b]/90 px-3 shadow-[0_8px_30px_rgba(0,0,0,0.22)] backdrop-blur-xl sm:gap-4 sm:px-6">
-      <button type="button" onClick={() => navigate("/")} className="flex min-w-0 items-center gap-2 text-left sm:min-w-[180px]">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-300 via-cyan-400 to-blue-600 shadow-[0_0_22px_rgba(45,212,191,0.22)] transition-transform duration-300 hover:rotate-[-6deg] hover:scale-110">
+      <button type="button" aria-label="WTUBE home" onClick={() => navigate("/")} className="group flex min-h-11 min-w-0 items-center gap-3 text-left sm:min-w-[190px]">
+        <div className="wtube-logo-mark relative grid h-11 w-11 shrink-0 place-items-center rounded-[15px] border border-white/25 bg-gradient-to-br from-teal-200 via-cyan-400 to-indigo-500 shadow-[0_0_25px_rgba(45,212,191,0.2)] transition duration-300 group-hover:rotate-[-6deg] group-hover:scale-105">
+          <Play size={19} fill="currentColor" strokeWidth={1.5} className="translate-x-[1px] text-[#071312] drop-shadow-[0_0_8px_rgba(255,255,255,0.45)]" />
           <span className="text-white text-sm">▶</span>
         </div>
 
-        <h1 className="text-xl font-extrabold tracking-tight text-white">
+        <span className="flex h-11 min-w-0 flex-col justify-center gap-1">
+        <h1 className="wtube-wordmark m-0 text-xl font-black uppercase leading-none tracking-[0.055em] text-white sm:text-[23px]">
           W<span className="text-teal-400">TUBE</span>
         </h1>
+        <span className="mt-1 text-[7px] font-bold uppercase leading-none tracking-[0.2em] text-slate-400 sm:text-[8px]">Watch · Create · Share</span>
+        </span>
       </button>
 
       <form onSubmit={submitSearch} className="flex w-full max-w-[480px] items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.045] px-4 py-2.5 shadow-inner transition duration-300 focus-within:border-teal-300/40 focus-within:bg-white/[0.07] focus-within:shadow-[0_0_24px_rgba(45,212,191,0.08)]">

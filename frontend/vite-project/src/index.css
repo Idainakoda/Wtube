@@ -72,6 +72,21 @@
   background-clip: text;
 }
 
+.wtube-logo-mark > span {
+  display: none;
+}
+
+.wtube-logo-mark > svg {
+  display: block;
+  flex: none;
+}
+
+.wtube-wordmark span {
+  color: transparent;
+  background: linear-gradient(100deg, #5eead4 0%, #67e8f9 55%, #a5b4fc 100%);
+  background-clip: text;
+}
+
 .wtube-glow {
   animation: wtube-glow 5s ease-in-out infinite;
 }
