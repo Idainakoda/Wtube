@@ -2,10 +2,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
     color: #f8fafc;
     background:
       radial-gradient(ellipse at 12% -10%, rgba(20, 184, 166, 0.12), transparent 34rem),
@@ -22,6 +26,86 @@
     outline: 2px solid #2dd4bf;
     outline-offset: 2px;
   }
+}
+
+@media (max-width: 639px) {
+  body {
+    font-size: 15px;
+  }
+
+  main {
+    width: 100%;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  main > * {
+    min-width: 0;
+  }
+
+  .wtube-page {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .wtube-surface,
+  .wtube-card {
+    max-width: 100%;
+  }
+
+  main [class*="grid-cols-"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main [class*="rounded-[1.6rem]"] {
+    border-radius: 1rem;
+  }
+
+  main [class*="p-5"],
+  main [class*="p-6"] {
+    padding: 1rem;
+  }
+
+  main h1 {
+    font-size: clamp(1.6rem, 7vw, 2.1rem);
+    line-height: 1.15;
+  }
+
+  .wtube-card:hover {
+    transform: none;
+  }
+
+  main button,
+  main a {
+    touch-action: manipulation;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  video {
+    max-height: 62dvh;
+  }
+
+  main form {
+    min-width: 0;
+  }
+
+  main label,
+  main p,
+  main h2,
+  main h3 {
+    overflow-wrap: anywhere;
+  }
+
+  main .overflow-x-auto {
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
 }
 
 @keyframes wtube-enter {
