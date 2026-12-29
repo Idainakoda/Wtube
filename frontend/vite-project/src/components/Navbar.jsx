@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Search, ChevronDown, Play, Menu, X, Home, Compass, TrendingUp, Users, History, ListVideo, Heart, Settings, LogOut } from "lucide-react";
+import { Search, ChevronDown, Play, Menu, X, Home, Compass, TrendingUp, Users, History, ListVideo, Heart, Settings, LogOut, Upload, Activity } from "lucide-react";
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import Avatar from "./common/Avatar";
@@ -47,6 +47,7 @@ function Navbar() {
     ["Home", "/", Home], ["Explore", "/explore", Compass], ["Trending", "/trending", TrendingUp],
     ["Subscriptions", "/subscriptions", Users], ["History", "/history", History],
     ["Playlists", "/playlists", ListVideo], ["Liked Videos", "/liked", Heart], ["Settings", "/settings", Settings],
+    ["Creator Dashboard", "/profile", Activity], ["Upload", "/profile#creator-upload", Upload, "creator-upload"], ["Monitor", "/profile#creator-monitor", Activity, "creator-monitor"],
   ];
 
   return (
@@ -82,7 +83,7 @@ function Navbar() {
       </div>
 
       {mobileNavOpen && <div className="absolute inset-x-2 top-full z-[70] max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-white/10 bg-[#151520] p-2 shadow-2xl sm:hidden">
-        {mobileNavItems.map(([label, path, Icon]) => <NavLink key={path} to={path} end={path === "/"} onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${isActive ? "bg-teal-300/10 text-teal-200" : "text-slate-300 hover:bg-white/5"}`}><Icon size={18}/>{label}</NavLink>)}
+        {mobileNavItems.map(([label, path, Icon, scrollTarget]) => <NavLink key={path} to={path} state={scrollTarget ? { scrollTarget } : undefined} end={path === "/"} onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm ${isActive ? "bg-teal-300/10 text-teal-200" : "text-slate-300 hover:bg-white/5"}`}><Icon size={18}/>{label}</NavLink>)}
         {isLoading ? null : isAuthenticated ? <button type="button" onClick={handleLogout} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-rose-300 hover:bg-rose-400/10"><LogOut size={18}/>Log out</button> : <button type="button" onClick={() => { setMobileNavOpen(false); openAuthPrompt("login"); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-slate-300 hover:bg-white/5"><LogOut size={18}/>Log in</button>}
       </div>}
 

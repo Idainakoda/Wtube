@@ -9,6 +9,8 @@ import {
   Users,
   Settings,
   LogOut,
+  Upload,
+  Activity,
 } from "lucide-react";
 
 import { NavLink, useNavigate } from "react-router-dom";
@@ -51,6 +53,10 @@ function Sidebar() {
       restricted: true,
     },
   ];
+  const creatorItems = [
+    { name: "Upload", path: "/profile#creator-upload", icon: Upload, scrollTarget: "creator-upload" },
+    { name: "Monitor", path: "/profile#creator-monitor", icon: Activity, scrollTarget: "creator-monitor" },
+  ];
 
   const renderLinks = (items) =>
     items.map((item) => {
@@ -60,6 +66,7 @@ function Sidebar() {
         <NavLink
           key={item.name}
           to={item.path}
+          state={item.scrollTarget ? { scrollTarget: item.scrollTarget } : undefined}
           aria-label={item.name}
           end={item.path === "/"}
           className={({ isActive }) =>
@@ -116,6 +123,10 @@ function Sidebar() {
           <nav className="space-y-1">
             {renderLinks(libraryItems)}
           </nav>
+        </div>
+        <div>
+          <p className="hidden text-[#777787] text-[11px] font-semibold mb-3 px-3 uppercase tracking-wider sm:block">Creator Dashboard</p>
+          <nav className="space-y-1">{renderLinks(creatorItems)}</nav>
         </div>
       </div>
 
