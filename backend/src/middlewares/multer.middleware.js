@@ -23,7 +23,7 @@ const allowedTypes = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime|x-
 
 export const upload = multer({
     storage,
-    limits: { fileSize: 1024 * 1024 * 1024 },
+    limits: { fileSize: 10 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
         const imageField = ["avatar", "coverImage", "thumbnail"].includes(file.fieldname);
         const videoField = file.fieldname === "videoFile";

@@ -59,7 +59,9 @@ app.use((error, req, res, next) => {
     res.status(statusCode).json({
         statusCode,
         data: null,
-        message: statusCode >= 500 ? "Internal server error" : (error.message || "Request failed"),
+        message: error?.code === "LIMIT_FILE_SIZE"
+            ? "File size must be 10 MB or less"
+            : statusCode >= 500 ? "Internal server error" : (error.message || "Request failed"),
         success: false,
         errors: error.errors || [],
     });

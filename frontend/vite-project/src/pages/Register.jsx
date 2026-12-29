@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { isUploadFileWithinLimit, UPLOAD_SIZE_LIMIT_MESSAGE } from "../utils/uploadValidation";
 
 function Register({ onSwitchToLogin, onSuccess, isModal = false }) {
   const [formData, setFormData] = useState({
@@ -25,6 +26,18 @@ function Register({ onSwitchToLogin, onSuccess, isModal = false }) {
       ...prev,
       [name]: value,
     }));
+  };
+
+  const handleAvatarChange = (event) => {
+    const file = event.target.files?.[0] || null;
+    if (!isUploadFileWithinLimit(file)) {
+      event.target.value = "";
+      setAvatar(null);
+      setError(UPLOAD_SIZE_LIMIT_MESSAGE);
+      return;
+    }
+    setAvatar(file);
+    setError("");
   };
 
   const handleSubmit = async (e) => {
@@ -113,9 +126,10 @@ function Register({ onSwitchToLogin, onSuccess, isModal = false }) {
             id="register-avatar"
             type="file"
             accept="image/*"
-            onChange={(e) => setAvatar(e.target.files?.[0] || null)}
+            onChange={handleAvatarChange}
             className="w-full text-sm text-gray-400 file:mr-3 file:rounded-lg file:border-0 file:bg-[#303030] file:px-3 file:py-2 file:text-white"
           />
+          <p className="mt-1 text-xs text-slate-400">Maximum image size: 10 MB.</p>
         </div>
 
         {error && (
