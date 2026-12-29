@@ -16,6 +16,8 @@ const CommentsSection = ({ videoId }) => {
 
   const [comments, setComments] = useState([]);
   const [content, setContent] = useState("");
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [replyContent, setReplyContent] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editContent, setEditContent] = useState("");
   const [page, setPage] = useState(1);
@@ -77,6 +79,25 @@ const CommentsSection = ({ videoId }) => {
 
   const handleAddClick = () => {
     requireAuth(() => handleAddComment());
+  };
+
+  const handleReply = (comment) => {
+    requireAuth(async () => {
+      const trimmedContent = replyContent.trim();
+      if (!trimmedContent || submitting) return;
+      try {
+        setSubmitting(true);
+        setError("");
+        await addComment(videoId, trimmedContent, comment._id);
+        setReplyingTo(null);
+        setReplyContent("");
+        await loadComments(1);
+      } catch (err) {
+        setError(err.message || "Unable to add reply");
+      } finally {
+        setSubmitting(false);
+      }
+    });
   };
 
   const handleEdit = async (commentId) => {
@@ -307,7 +328,33 @@ const CommentsSection = ({ videoId }) => {
                       </button>
                     </>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReplyingTo(replyingTo === comment._id ? null : comment._id);
+                      setReplyContent("");
+                    }}
+                    className="hover:text-white"
+                  >
+                    Reply
+                  </button>
                 </div>
+                {replyingTo === comment._id && (
+                  <div className="mt-3 space-y-2">
+                    <textarea
+                      aria-label={`Reply to ${comment.owner?.fullName || comment.owner?.username || "comment"}`}
+                      value={replyContent}
+                      onChange={(event) => setReplyContent(event.target.value)}
+                      rows={2}
+                      placeholder="Write a reply..."
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm outline-none focus:border-cyan-500"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={() => setReplyingTo(null)} className="rounded-full bg-slate-800 px-3 py-1 text-xs">Cancel</button>
+                      <button type="button" onClick={() => handleReply(comment)} disabled={!replyContent.trim() || submitting || authLoading} className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950 disabled:opacity-50">{submitting ? "Replying..." : "Reply"}</button>
+                    </div>
+                  </div>
+                )}
               </div>
             </article>
           );

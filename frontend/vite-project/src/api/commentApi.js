@@ -9,11 +9,11 @@ export const getVideoComments = async (videoId, page = 1, limit = 10, { signal }
   return handleResponse(response, "Failed to fetch comments");
 };
 
-export const addComment = async (videoId, content) => {
+export const addComment = async (videoId, content, parentCommentId = null) => {
   const response = await apiFetch(`/comments/${encodeURIComponent(videoId)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, ...(parentCommentId ? { parentCommentId } : {}) }),
   });
   return handleResponse(response, "Failed to add comment");
 };

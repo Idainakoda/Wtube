@@ -127,7 +127,7 @@ const getVideoComments = asyncHandler(async (req, res) => {
 
 const addComment = asyncHandler(async (req, res) => {
     const { videoId } = req.params
-    const { content } = req.body
+    const { content, parentCommentId } = req.body
     if (!mongoose.isValidObjectId(videoId)) {
         throw new apiErrors(400, "Invalid video ID");
     }
@@ -141,10 +141,28 @@ const addComment = asyncHandler(async (req, res) => {
         throw new apiErrors(404, "Video not found")
     }
 
+    let parentComment = null;
+    if (parentCommentId) {
+        if (!mongoose.isValidObjectId(parentCommentId)) {
+            throw new apiErrors(400, "Invalid parent comment ID");
+        }
+        parentComment = await Comment.findById(parentCommentId);
+        if (!parentComment) {
+            throw new apiErrors(404, "Parent comment not found");
+        }
+        if (parentComment.video.toString() !== videoId) {
+            throw new apiErrors(400, "Parent comment belongs to a different video");
+        }
+        if (parentComment.parentComment) {
+            throw new apiErrors(400, "Replies can only be added to top-level comments");
+        }
+    }
+
     const comment = await Comment.create({
         content: content.trim(),
         video: videoId,
-        owner: req.user._id
+        owner: req.user._id,
+        parentComment: parentComment?._id || null
     })
 
     return res
