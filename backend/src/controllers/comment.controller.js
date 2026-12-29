@@ -17,7 +17,8 @@ const getVideoComments = asyncHandler(async (req, res) => {
     const pipeline = [
         {
             $match: {
-                video: new mongoose.Types.ObjectId(videoId)
+                video: new mongoose.Types.ObjectId(videoId),
+                parentComment: null
             }
         },
         {
@@ -113,6 +114,25 @@ const getVideoComments = asyncHandler(async (req, res) => {
             limit: Number(limit)
         }
     )
+
+    const parentIds = comments.docs.map((comment) => comment._id);
+    const replies = parentIds.length
+        ? await Comment.find({ parentComment: { $in: parentIds } })
+            .populate("owner", "username fullName avatar")
+            .sort({ createdAt: 1 })
+            .lean()
+        : [];
+    const repliesByParent = new Map();
+    for (const reply of replies) {
+        const parentId = String(reply.parentComment);
+        const parentReplies = repliesByParent.get(parentId) || [];
+        parentReplies.push(reply);
+        repliesByParent.set(parentId, parentReplies);
+    }
+    comments.docs = comments.docs.map((comment) => ({
+        ...comment,
+        replies: repliesByParent.get(String(comment._id)) || [],
+    }));
 
     return res
         .status(200)

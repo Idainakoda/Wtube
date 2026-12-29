@@ -355,6 +355,22 @@ const CommentsSection = ({ videoId }) => {
                     </div>
                   </div>
                 )}
+                {comment.replies?.length > 0 && (
+                  <div className="mt-4 space-y-3 border-l border-white/10 pl-4">
+                    {comment.replies.map((reply) => (
+                      <div key={reply._id} className="flex gap-2">
+                        <Avatar src={reply.owner?.avatar} name={reply.owner?.fullName || reply.owner?.username || "User"} size="h-7 w-7 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-200">{reply.owner?.fullName || reply.owner?.username || "User"}</span>
+                            <span className="text-[11px] text-slate-500">{formatDate(reply.createdAt)}</span>
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-300">{reply.content}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </article>
           );
