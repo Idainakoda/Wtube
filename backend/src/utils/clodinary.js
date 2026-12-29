@@ -27,7 +27,8 @@ const uploadOncloudinary = async function (localFilePath) {
         if (!localFilePath) return null
         const uploadResult = await cloudinary.uploader
             .upload(localFilePath, {
-                resource_type: "auto"
+                resource_type: "auto",
+                secure: true
             })
         cleanupLocalFile(localFilePath, "success");
         return uploadResult
