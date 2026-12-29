@@ -1,10 +1,17 @@
 import multer from "multer";
+import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const middlewareDirectory = path.dirname(fileURLToPath(import.meta.url));
+const uploadDirectory = path.resolve(middlewareDirectory, "../../public/temp");
+
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, "./public/temp")
+    cb(null, uploadDirectory)
   },
   filename: function (req, file, cb) {
     

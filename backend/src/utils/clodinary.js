@@ -1,6 +1,19 @@
 import { v2 as cloudinary } from 'cloudinary';
 import fs from "fs";
 
+const cleanupLocalFile = (localFilePath, stage) => {
+    if (!localFilePath) return;
+
+    try {
+        if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath);
+    } catch (cleanupError) {
+        console.error(`[upload:${stage}:cleanup] Temporary-file cleanup failed`, {
+            message: cleanupError?.message || String(cleanupError),
+            stack: cleanupError?.stack,
+        });
+    }
+};
+
 const uploadOncloudinary = async function (localFilePath) {
 
     // Configuration
@@ -16,11 +29,14 @@ const uploadOncloudinary = async function (localFilePath) {
             .upload(localFilePath, {
                 resource_type: "auto"
             })
-        if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath)
+        cleanupLocalFile(localFilePath, "success");
         return uploadResult
     } catch (error) {
-        console.log("CLOUDINARY ERROR:", error);
-        if (fs.existsSync(localFilePath)) fs.unlinkSync(localFilePath)
+        console.error("[upload:cloudinary] Upload failed", {
+            message: error?.message || String(error),
+            stack: error?.stack,
+        });
+        cleanupLocalFile(localFilePath, "failure");
         return null;
     }
 }

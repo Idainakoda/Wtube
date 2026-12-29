@@ -41,6 +41,21 @@ app.use((error, req, res, next) => {
         : error?.name === "CastError" || error?.name === "ValidationError"
             ? 400
         : Number(error?.statusCode || error?.status || (error?.name === "MulterError" ? 400 : 500));
+
+    if (statusCode >= 500) {
+        const redactSensitiveText = (value) => String(value || "")
+            .replace(/\b(password|token|secret|api[_-]?key|authorization|cookie)\b\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;]+)/gi, "$1=[REDACTED]")
+            .replace(/\bBearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
+            .replace(/\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[REDACTED_TOKEN]")
+            .replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[REDACTED]@");
+
+        console.error("[server:error] Unexpected request failure", {
+            name: redactSensitiveText(error?.name || "Error"),
+            message: redactSensitiveText(error?.message || "Unknown error"),
+            stack: redactSensitiveText(error?.stack || ""),
+        });
+    }
+
     res.status(statusCode).json({
         statusCode,
         data: null,
