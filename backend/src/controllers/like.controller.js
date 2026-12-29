@@ -128,6 +128,7 @@ const getLikedVideos = asyncHandler(async (req, res) => {
                     _id: "$video._id",
                     videoFile: "$video.videoFile",
                     thumbnail: "$video.thumbnail",
+                    duration: "$video.duration",
                     title: "$video.title",
                     description: "$video.description",
                     views: "$video.views",
