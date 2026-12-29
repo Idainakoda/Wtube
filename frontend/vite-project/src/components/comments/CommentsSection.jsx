@@ -89,7 +89,7 @@ const CommentsSection = ({ videoId }) => {
       try {
         setSubmitting(true);
         setError("");
-        await addComment(videoId, trimmedContent, comment._id);
+                        await addComment(videoId, trimmedContent, comment._id);
         setReplyingTo(null);
         setReplyContent("");
         await loadComments(1);
@@ -167,6 +167,26 @@ const CommentsSection = ({ videoId }) => {
     });
   };
 
+  const renderReply = (reply, depth = 0) => (
+    <div key={reply._id} className="flex min-w-0 gap-2" style={{ marginLeft: depth ? `${Math.min(depth, 4) * 12}px` : undefined }}>
+      <Avatar src={reply.owner?.avatar} name={reply.owner?.fullName || reply.owner?.username || "User"} size="h-7 w-7 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-200">{reply.owner?.fullName || reply.owner?.username || "User"}</span>
+          <span className="text-[11px] text-slate-500">{formatDate(reply.createdAt)}</span>
+        </div>
+        {editingId === reply._id ? <div className="mt-2 space-y-2"><textarea value={editContent} onChange={(event) => setEditContent(event.target.value)} rows={2} className="w-full min-w-0 rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm"/><div className="flex gap-2"><button type="button" onClick={() => handleEdit(reply._id)} className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950">Save</button><button type="button" onClick={() => setEditingId(null)} className="rounded-full bg-slate-800 px-3 py-1 text-xs">Cancel</button></div></div> : <p className="mt-1 break-words whitespace-pre-wrap text-sm text-slate-300">{reply.content}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+          <button type="button" onClick={() => handleLike(reply._id)} className={`flex items-center gap-1 hover:text-cyan-400 ${reply.isLiked ? "text-cyan-400" : ""}`}><ThumbsUp size={13}/>{reply.likesCount || 0}</button>
+          {user?._id && String(user._id) === String(reply.owner?._id) && <><button type="button" onClick={() => { setEditingId(reply._id); setEditContent(reply.content); }} className="flex items-center gap-1 hover:text-white"><Pencil size={12}/>Edit</button><button type="button" onClick={() => handleDelete(reply._id)} className="flex items-center gap-1 hover:text-red-400"><Trash2 size={12}/>Delete</button></>}
+          <button type="button" onClick={() => { setReplyingTo(replyingTo === reply._id ? null : reply._id); setReplyContent(""); }} className="hover:text-white">Reply</button>
+        </div>
+        {replyingTo === reply._id && <div className="mt-2 space-y-2"><textarea value={replyContent} onChange={(event) => setReplyContent(event.target.value)} rows={2} placeholder="Write a reply..." className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm"/><div className="flex justify-end gap-2"><button type="button" onClick={() => setReplyingTo(null)} className="rounded-full bg-slate-800 px-3 py-1 text-xs">Cancel</button><button type="button" onClick={() => handleReply(reply)} disabled={!replyContent.trim() || submitting || authLoading} className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950 disabled:opacity-50">Reply</button></div></div>}
+        {reply.replies?.length > 0 && <div className="mt-3 space-y-3 border-l border-white/10 pl-3">{reply.replies.map((child) => renderReply(child, depth + 1))}</div>}
+      </div>
+    </div>
+  );
+
   return (
     <section className="mt-7 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4 sm:p-5">
       <div className="flex items-center justify-between">
@@ -239,9 +259,8 @@ const CommentsSection = ({ videoId }) => {
           const isOwner =
             user?._id &&
             String(user._id) === String(comment.owner?._id);
-          const visibleReplies = expandedReplies[comment._id]
-            ? comment.replies || []
-            : (comment.replies || []).slice(0, 4);
+          const replyCount = (nodes) => nodes.reduce((total, node) => total + 1 + replyCount(node.replies || []), 0);
+          const totalReplies = replyCount(comment.replies || []);
 
           return (
             <article key={comment._id} className="group/comment flex gap-3 rounded-xl border border-transparent p-2 transition hover:border-white/[0.05] hover:bg-white/[0.02]">
@@ -361,25 +380,8 @@ const CommentsSection = ({ videoId }) => {
                 )}
                 {comment.replies?.length > 0 && (
                   <div className="mt-4 min-w-0 max-w-full space-y-3 border-l border-white/10 pl-3 sm:pl-4">
-                    {visibleReplies.map((reply) => {
-                      const replyIsOwner = user?._id && String(user._id) === String(reply.owner?._id);
-                      return <div key={reply._id} className="flex min-w-0 gap-2">
-                        <Avatar src={reply.owner?.avatar} name={reply.owner?.fullName || reply.owner?.username || "User"} size="h-7 w-7 shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-semibold text-slate-200">{reply.owner?.fullName || reply.owner?.username || "User"}</span>
-                            <span className="text-[11px] text-slate-500">{formatDate(reply.createdAt)}</span>
-                          </div>
-                          {editingId === reply._id ? <div className="mt-2 space-y-2"><textarea value={editContent} onChange={(event) => setEditContent(event.target.value)} rows={2} className="w-full min-w-0 rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm outline-none focus:border-cyan-500"/><div className="flex flex-wrap gap-2"><button type="button" onClick={() => handleEdit(reply._id)} className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950">Save</button><button type="button" onClick={() => setEditingId(null)} className="rounded-full bg-slate-800 px-3 py-1 text-xs">Cancel</button></div></div> : <p className="mt-1 break-words whitespace-pre-wrap text-sm text-slate-300">{reply.content}</p>}
-                          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
-                            <button type="button" onClick={() => handleLike(reply._id)} className={`flex items-center gap-1 hover:text-cyan-400 ${reply.isLiked ? "text-cyan-400" : ""}`}><ThumbsUp size={13}/>{reply.likesCount || 0}</button>
-                            {replyIsOwner && <><button type="button" onClick={() => { setEditingId(reply._id); setEditContent(reply.content); }} className="flex items-center gap-1 hover:text-white"><Pencil size={12}/>Edit</button><button type="button" onClick={() => handleDelete(reply._id)} className="flex items-center gap-1 hover:text-red-400"><Trash2 size={12}/>Delete</button></>}
-                            <button type="button" onClick={() => { setReplyingTo(replyingTo === comment._id ? null : comment._id); setReplyContent(""); }} className="hover:text-white">Reply</button>
-                          </div>
-                        </div>
-                      </div>;
-                    })}
-                    {comment.replies.length > 4 && <button type="button" onClick={() => setExpandedReplies((current) => ({ ...current, [comment._id]: !current[comment._id] }))} className="ml-9 rounded-full px-2 py-1 text-xs font-semibold text-cyan-300 hover:bg-white/5">{expandedReplies[comment._id] ? "Show fewer replies" : `Show ${comment.replies.length - 4} more replies`}</button>}
+                    {totalReplies <= 4 || expandedReplies[comment._id] ? comment.replies.map((reply) => renderReply(reply)) : <button type="button" onClick={() => setExpandedReplies((current) => ({ ...current, [comment._id]: true }))} className="rounded-full px-2 py-1 text-xs font-semibold text-cyan-300 hover:bg-white/5">Show {totalReplies} replies</button>}
+                    {totalReplies > 4 && expandedReplies[comment._id] && <button type="button" onClick={() => setExpandedReplies((current) => ({ ...current, [comment._id]: false }))} className="rounded-full px-2 py-1 text-xs font-semibold text-cyan-300 hover:bg-white/5">Hide replies</button>}
                   </div>
                 )}
               </div>

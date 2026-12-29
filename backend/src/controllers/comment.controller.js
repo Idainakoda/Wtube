@@ -117,7 +117,7 @@ const getVideoComments = asyncHandler(async (req, res) => {
 
     const parentIds = comments.docs.map((comment) => comment._id);
     const replies = parentIds.length
-        ? await Comment.find({ parentComment: { $in: parentIds } })
+        ? await Comment.find({ video: videoId, parentComment: { $ne: null } })
             .populate("owner", "username fullName avatar")
             .sort({ createdAt: 1 })
             .lean()
@@ -131,17 +131,22 @@ const getVideoComments = asyncHandler(async (req, res) => {
         String(stat._id),
         { likesCount: stat.likesCount, isLiked: Boolean(req.user?._id && stat.likedBy.some((id) => String(id) === String(req.user._id))) },
     ]));
-    const repliesByParent = new Map();
-    for (const reply of replies) {
-        const parentId = String(reply.parentComment);
-        const parentReplies = repliesByParent.get(parentId) || [];
-        parentReplies.push({ ...reply, ...(replyLikeStatsById.get(String(reply._id)) || { likesCount: 0, isLiked: false }) });
-        repliesByParent.set(parentId, parentReplies);
-    }
-    comments.docs = comments.docs.map((comment) => ({
+    const replyNodes = new Map(replies.map((reply) => [String(reply._id), {
+        ...reply,
+        ...(replyLikeStatsById.get(String(reply._id)) || { likesCount: 0, isLiked: false }),
+        replies: [],
+    }]));
+    const roots = new Map(comments.docs.map((comment) => [String(comment._id), {
         ...comment,
-        replies: repliesByParent.get(String(comment._id)) || [],
-    }));
+        replies: [],
+    }]));
+    for (const reply of replies) {
+        const node = replyNodes.get(String(reply._id));
+        const parentId = String(reply.parentComment);
+        const parent = replyNodes.get(parentId) || roots.get(parentId);
+        if (parent) parent.replies.push(node);
+    }
+    comments.docs = [...roots.values()];
 
     return res
         .status(200)
@@ -181,9 +186,6 @@ const addComment = asyncHandler(async (req, res) => {
         }
         if (parentComment.video.toString() !== videoId) {
             throw new apiErrors(400, "Parent comment belongs to a different video");
-        }
-        if (parentComment.parentComment) {
-            throw new apiErrors(400, "Replies can only be added to top-level comments");
         }
     }
 
