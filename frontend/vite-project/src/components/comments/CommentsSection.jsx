@@ -18,6 +18,7 @@ const CommentsSection = ({ videoId }) => {
   const [content, setContent] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyContent, setReplyContent] = useState("");
+  const [expandedReplies, setExpandedReplies] = useState({});
   const [editingId, setEditingId] = useState(null);
   const [editContent, setEditContent] = useState("");
   const [page, setPage] = useState(1);
@@ -238,6 +239,9 @@ const CommentsSection = ({ videoId }) => {
           const isOwner =
             user?._id &&
             String(user._id) === String(comment.owner?._id);
+          const visibleReplies = expandedReplies[comment._id]
+            ? comment.replies || []
+            : (comment.replies || []).slice(0, 4);
 
           return (
             <article key={comment._id} className="group/comment flex gap-3 rounded-xl border border-transparent p-2 transition hover:border-white/[0.05] hover:bg-white/[0.02]">
@@ -356,19 +360,26 @@ const CommentsSection = ({ videoId }) => {
                   </div>
                 )}
                 {comment.replies?.length > 0 && (
-                  <div className="mt-4 space-y-3 border-l border-white/10 pl-4">
-                    {comment.replies.map((reply) => (
-                      <div key={reply._id} className="flex gap-2">
+                  <div className="mt-4 min-w-0 max-w-full space-y-3 border-l border-white/10 pl-3 sm:pl-4">
+                    {visibleReplies.map((reply) => {
+                      const replyIsOwner = user?._id && String(user._id) === String(reply.owner?._id);
+                      return <div key={reply._id} className="flex min-w-0 gap-2">
                         <Avatar src={reply.owner?.avatar} name={reply.owner?.fullName || reply.owner?.username || "User"} size="h-7 w-7 shrink-0" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-semibold text-slate-200">{reply.owner?.fullName || reply.owner?.username || "User"}</span>
                             <span className="text-[11px] text-slate-500">{formatDate(reply.createdAt)}</span>
                           </div>
-                          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-300">{reply.content}</p>
+                          {editingId === reply._id ? <div className="mt-2 space-y-2"><textarea value={editContent} onChange={(event) => setEditContent(event.target.value)} rows={2} className="w-full min-w-0 rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm outline-none focus:border-cyan-500"/><div className="flex flex-wrap gap-2"><button type="button" onClick={() => handleEdit(reply._id)} className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950">Save</button><button type="button" onClick={() => setEditingId(null)} className="rounded-full bg-slate-800 px-3 py-1 text-xs">Cancel</button></div></div> : <p className="mt-1 break-words whitespace-pre-wrap text-sm text-slate-300">{reply.content}</p>}
+                          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                            <button type="button" onClick={() => handleLike(reply._id)} className={`flex items-center gap-1 hover:text-cyan-400 ${reply.isLiked ? "text-cyan-400" : ""}`}><ThumbsUp size={13}/>{reply.likesCount || 0}</button>
+                            {replyIsOwner && <><button type="button" onClick={() => { setEditingId(reply._id); setEditContent(reply.content); }} className="flex items-center gap-1 hover:text-white"><Pencil size={12}/>Edit</button><button type="button" onClick={() => handleDelete(reply._id)} className="flex items-center gap-1 hover:text-red-400"><Trash2 size={12}/>Delete</button></>}
+                            <button type="button" onClick={() => { setReplyingTo(replyingTo === comment._id ? null : comment._id); setReplyContent(""); }} className="hover:text-white">Reply</button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      </div>;
+                    })}
+                    {comment.replies.length > 4 && <button type="button" onClick={() => setExpandedReplies((current) => ({ ...current, [comment._id]: !current[comment._id] }))} className="ml-9 rounded-full px-2 py-1 text-xs font-semibold text-cyan-300 hover:bg-white/5">{expandedReplies[comment._id] ? "Show fewer replies" : `Show ${comment.replies.length - 4} more replies`}</button>}
                   </div>
                 )}
               </div>

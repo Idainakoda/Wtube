@@ -122,11 +122,20 @@ const getVideoComments = asyncHandler(async (req, res) => {
             .sort({ createdAt: 1 })
             .lean()
         : [];
+    const replyIds = replies.map((reply) => reply._id);
+    const replyLikeStats = replyIds.length ? await Like.aggregate([
+        { $match: { comment: { $in: replyIds } } },
+        { $group: { _id: "$comment", likesCount: { $sum: 1 }, likedBy: { $addToSet: "$likedBy" } } },
+    ]) : [];
+    const replyLikeStatsById = new Map(replyLikeStats.map((stat) => [
+        String(stat._id),
+        { likesCount: stat.likesCount, isLiked: Boolean(req.user?._id && stat.likedBy.some((id) => String(id) === String(req.user._id))) },
+    ]));
     const repliesByParent = new Map();
     for (const reply of replies) {
         const parentId = String(reply.parentComment);
         const parentReplies = repliesByParent.get(parentId) || [];
-        parentReplies.push(reply);
+        parentReplies.push({ ...reply, ...(replyLikeStatsById.get(String(reply._id)) || { likesCount: 0, isLiked: false }) });
         repliesByParent.set(parentId, parentReplies);
     }
     comments.docs = comments.docs.map((comment) => ({
