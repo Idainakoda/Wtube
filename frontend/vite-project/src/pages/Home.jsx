@@ -1,10 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FeaturedBanner from "../components/FeaturedBanner";
 import VideoCard from "../components/VideoCard";
 import { getAllVideos } from "../api/videoApi";
 import demoVideo from "../temp/tempVideo";
 
 const USE_DEMO_DATA = import.meta.env.VITE_USE_DEMO_DATA === "true";
+const HOME_RETRY_DELAYS = [1000, 2000, 4000, 8000, 12000, 15000];
+const HOME_REQUEST_TIMEOUT_MS = 15000;
+
+const waitForRetry = (delay, signal) => new Promise((resolve, reject) => {
+    if (signal.aborted){ 
+        return reject(new DOMException("Request cancelled", "AbortError"));
+    }
+    const timeoutId = setTimeout(resolve, delay);
+    signal.addEventListener("abort", () => {
+        clearTimeout(timeoutId);
+        reject(new DOMException("Request cancelled", "AbortError"));
+    }, { once: true });
+});
+
+const isRetryableError = (error) => {
+    if (error.name === "AbortError") return false;
+    if (!error.status) return true;
+    return error.status === 408 || error.status === 429 || error.status >= 500;
+};
 
 function Home() {
     const [videos, setVideos] = useState([]);
@@ -12,40 +31,82 @@ function Home() {
     const [error, setError] = useState("");
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
+    const [retrying, setRetrying] = useState(false);
+    const [retryAttempt, setRetryAttempt] = useState(0);
+    const [manualRetry, setManualRetry] = useState(0);
+    const requestRef = useRef(null);
 
     useEffect(() => {
         const controller = new AbortController();
 
         const fetchVideos = async () => {
+            if (requestRef.current) return;
+            const request = (async () => {
             try {
                 setLoading(true);
                 setError("");
-
-                const result = await getAllVideos({
-                    page: 1,
-                    limit: 12,
-                    sortBy: "createdAt",
-                    sortType: "desc",
-                    signal: controller.signal
-                });
-
-                setVideos(result.docs || []);
-                setHasMore(Boolean(result.hasNextPage));
+                setRetrying(false);
+                for (let attempt = 0; attempt <= HOME_RETRY_DELAYS.length; attempt += 1) {
+                    if (controller.signal.aborted) return;
+                    setRetryAttempt(attempt);
+                    const attemptController = new AbortController();
+                    const abortAttempt = () => attemptController.abort();
+                    controller.signal.addEventListener("abort", abortAttempt, { once: true });
+                    let timeoutId;
+                    try {
+                        const result = await Promise.race([
+                            getAllVideos({ page: 1, limit: 12, sortBy: "createdAt", sortType: "desc", signal: attemptController.signal }),
+                            new Promise((_, reject) => {
+                                timeoutId = setTimeout(() => {
+                                    attemptController.abort();
+                                    const timeoutError = new Error("The video request timed out");
+                                    timeoutError.status = 408;
+                                    reject(timeoutError);
+                                }, HOME_REQUEST_TIMEOUT_MS);
+                            }),
+                        ]);
+                        setVideos(result.docs || []);
+                        setHasMore(Boolean(result.hasNextPage));
+                        setError("");
+                        setRetrying(false);
+                        return;
+                    } catch (err) {
+                        if (controller.signal.aborted || err.name === "AbortError") return;
+                        const hasAnotherAttempt = attempt < HOME_RETRY_DELAYS.length;
+                        if (!isRetryableError(err) || !hasAnotherAttempt) {
+                            setError(err.message || "Unable to fetch videos right now. Please try again.");
+                            setRetrying(false);
+                            return;
+                        }
+                        setRetrying(true);
+                        await waitForRetry(HOME_RETRY_DELAYS[attempt], controller.signal);
+                    } finally {
+                        clearTimeout(timeoutId);
+                        controller.signal.removeEventListener("abort", abortAttempt);
+                    }
+                }
             } catch (err) {
-                if (err.name !== "AbortError") {
+                if (err.name !== "AbortError" && !controller.signal.aborted) {
                     setError(err.message || "Failed to load videos");
+                    setRetrying(false);
                 }
             } finally {
                 if (!controller.signal.aborted) {
                     setLoading(false);
                 }
             }
+            })();
+            requestRef.current = request;
+            try { await request; } finally { if (requestRef.current === request) requestRef.current = null; }
         };
 
         fetchVideos();
 
-        return () => controller.abort();
-    }, []);
+        return () => {
+            controller.abort();
+            requestRef.current = null;
+        };
+    }, [manualRetry]);
 
     const loadMore = async () => {
         const nextPage = page + 1;
@@ -66,7 +127,7 @@ function Home() {
     if (loading && videos.length === 0) {
         return (
             <div className="flex min-h-[50vh] items-center justify-center">
-                <p className="text-gray-400">Loading videos...</p>
+                    <p className="text-center text-gray-400">{retrying ? "Waking up the WTUBE backend... Fetching videos automatically." : retryAttempt > 0 ? "Fetching videos..." : "Fetching videos..."}</p>
             </div>
         );
     }
@@ -86,7 +147,7 @@ function Home() {
                     <p className="text-white">Couldn't load videos</p>
                     <p className="mt-2 text-sm text-gray-400">{error}</p>
                     <button
-                        onClick={() => window.location.reload()}
+                        onClick={() => { setError(""); setRetryAttempt(0); setManualRetry((count) => count + 1); }}
                         className="wtube-button mt-4 rounded-xl bg-gradient-to-r from-teal-300 to-cyan-300 px-5 py-2.5 font-bold text-slate-950"
                     >
                         Try Again
